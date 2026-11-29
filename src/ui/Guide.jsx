@@ -27,6 +27,12 @@ if (typeof document !== 'undefined' && !document.getElementById('guide-css')) {
 @keyframes gd-pop{0%{transform:translateY(-12px);opacity:0}100%{transform:none;opacity:1}}
 .gd-spot{transition:left .3s ease,top .3s ease,width .3s ease,height .3s ease;animation:gd-glow 1.1s ease-in-out infinite alternate}
 @keyframes gd-glow{0%{outline-color:#FFC23D}100%{outline-color:#FFF2B8}}
+.gd-next{position:relative;animation:gd-halo 1.1s ease-in-out infinite alternate}
+@keyframes gd-halo{0%{filter:drop-shadow(0 0 0 rgba(255,214,64,0)) brightness(1)}100%{filter:drop-shadow(0 0 7px rgba(255,214,64,.95)) drop-shadow(0 0 2px #fff) brightness(1.12)}}
+.gd-shine{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.gd-shine::before{content:'';position:absolute;top:-20%;bottom:-20%;left:-60%;width:40%;transform:skewX(-20deg);animation:gd-sweep 1.8s ease-in-out infinite;
+  background:linear-gradient(100deg,transparent 0,rgba(255,255,255,0) 20%,rgba(255,255,255,.85) 50%,rgba(255,255,255,0) 80%,transparent 100%)}
+@keyframes gd-sweep{0%{left:-60%}55%,100%{left:130%}}
 .gd-wait{position:relative;overflow:hidden}
 .gd-wait::after{content:'';position:absolute;left:0;bottom:0;height:4px;background:#3B2416;opacity:.35;animation:gd-bar var(--gd-ms) linear forwards}
 @keyframes gd-bar{0%{width:100%}100%{width:0}}`;
@@ -34,7 +40,8 @@ if (typeof document !== 'undefined' && !document.getElementById('guide-css')) {
 }
 
 // ── store ─────────────────────────────────────────────────────────
-const store = { who: '', seen: new Set(), queue: [], current: null, tour: false, fingers: false, subs: new Set(), sync: null, pending: new Set(), timer: 0 };
+const store = { who: '', seen: new Set(), queue: [], current: null, tour: false, fingers: false, patch: null, patchId: '',
+  subs: new Set(), sync: null, pending: new Set(), timer: 0 };
 const emit = () => store.subs.forEach(f => f());
 const localKey = (who) => 'guideSeen:' + (who || 'guest');
 
@@ -67,7 +74,7 @@ export function guideInit({ who = '', serverSeen = null, sync = null } = {}) {
   saveLocal();
   store.queue = store.queue.filter(id => !store.seen.has(id));
   if (store.current && store.seen.has(store.current)) store.current = null;
-  store.tour = false; store.fingers = false;
+  store.tour = false; store.fingers = false; store.patch = null;
   emit();
 }
 
@@ -87,6 +94,14 @@ export function dismissTip() {
   store.current = store.queue.shift() || null;
   emit();
 }
+
+// Update notice ("มีอะไรใหม่", src/data/patchNotes.js + PatchNotes.jsx). registerPatch: the app says which update is
+// current (none = no "มีอะไรใหม่" button in the help). showPatch: open it (once after sign-in, or from the help);
+// closePatch: closed = seen. skipPatch: count it as seen without showing (new players on the home tour).
+export function registerPatch(id) { store.patchId = id || ''; }
+export function showPatch() { if (!store.patchId) return; store.patch = store.patchId; emit(); }
+export function closePatch() { if (store.patch) markSeen(store.patch); store.patch = null; emit(); }
+export function skipPatch() { if (store.patchId) markSeen(store.patchId); }
 
 // Home tour: start it (first visit or from the help), end it (done or skipped — either way it counts as seen).
 export function startTour() { store.tour = true; emit(); }
@@ -117,6 +132,7 @@ export function useKeyTrap(onKey) {
     const trap = (e) => {
       if (e.key === 'Tab') return;
       e.stopPropagation();
+      if (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;   // typing in a text box (feedback)
       if (e.type === 'keydown') {
         const handled = ref.current && ref.current(e);
         if (handled || e.key === ' ' || e.key === 'Enter') e.preventDefault();
@@ -188,9 +204,9 @@ export function WaitButton({ ready, ms, onClick, children, color = 'gold' }) {
   return (
     <PxButton color={color} onClick={(e) => { if (!ready) return; e.currentTarget.blur(); onClick(); }}
       onMouseDown={(e) => e.preventDefault()} aria-disabled={!ready}
-      className={'px-btn c-' + color + (ready ? '' : ' gd-wait')}
-      style={{ minHeight: 40, fontSize: 15, color: color === 'gold' ? INK : '#FFFFFF', filter: ready ? 'none' : 'grayscale(.7) brightness(1.08)',
-        cursor: ready ? 'pointer' : 'wait', '--gd-ms': ms + 'ms' }}>{children}</PxButton>
+      className={'px-btn c-' + color + (ready ? ' gd-next' : ' gd-wait')}
+      style={{ minHeight: 40, fontSize: 15, color: color === 'gold' ? INK : '#FFFFFF', filter: ready ? undefined : 'grayscale(.7) brightness(1.08)',
+        cursor: ready ? 'pointer' : 'wait', '--gd-ms': ms + 'ms' }}>{children}{ready && <span className="gd-shine" aria-hidden="true"/>}</PxButton>
   );
 }
 
@@ -222,7 +238,7 @@ function SpeechBox({ talkKey, text, label, children, scale = 2, style }) {
 // paused: hold tips back (race, timed run). Tips also wait while the home tour is open.
 export function GuideLayer({ paused }) {
   const s = useGuideStore();
-  const id = (paused || s.tour || s.fingers) ? null : s.current;
+  const id = (paused || s.tour || s.fingers || s.patch) ? null : s.current;
   return id ? <TipBox key={id} id={id}/> : null;
 }
 
@@ -343,7 +359,8 @@ function Tour() {
 }
 
 // ── "?" help ──────────────────────────────────────────────────────
-export function HelpButton({ page, disabled, style }) {
+// feedback: send(kind, text) → Promise for the "💬 บอก Mr.AT" tab · null = shown but needs sign-in · undefined = no tab.
+export function HelpButton({ page, disabled, style, feedback }) {
   const [open, setOpen] = useState(false);
   if (!HELP[page]) return null;
   return (
@@ -354,19 +371,22 @@ export function HelpButton({ page, disabled, style }) {
         style={{ minHeight: 'var(--hb)', minWidth: 44, padding: '0 6px', fontFamily: PX_FONT, fontSize: 13, color: INK,
           opacity: disabled ? 0.5 : 1, flex: 'none', ...style }}>?</button>
       {/* Portal to <body>: the button lives inside the header bar's layer, which the page content covers */}
-      {open && ReactDOM.createPortal(<HelpDialog page={page} onClose={() => setOpen(false)}/>, document.body)}
+      {open && ReactDOM.createPortal(<HelpDialog page={page} feedback={feedback} onClose={() => setOpen(false)}/>, document.body)}
     </>
   );
 }
 
-export function HelpDialog({ page, onClose }) {
-  const help = HELP[page];
+const FEEDBACK_TAB = '💬 บอก Mr.AT';
+export function HelpDialog({ page, onClose, feedback }) {
+  const help0 = HELP[page];
+  const help = help0 && feedback !== undefined ? { ...help0, tabs: [...help0.tabs, [FEEDBACK_TAB, '']] } : help0;
   const [tab, setTab] = useState(0);
   const closeRef = useRef(onClose); closeRef.current = onClose;
   // Modal: keys go to the dialog only (so typing practice does not receive them); Esc closes.
   useKeyTrap((e) => { if (e.key === 'Escape') { closeRef.current(); return true; } return false; });
   if (!help) return null;
-  const body = help.tabs[Math.min(tab, help.tabs.length - 1)][1];
+  const [label, body] = help.tabs[Math.min(tab, help.tabs.length - 1)];
+  const fb = label === FEEDBACK_TAB;
   return (
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(24,14,8,.62)', display: 'flex',
       alignItems: 'center', justifyContent: 'center', padding: 12, fontFamily: TH_FONT }}>
@@ -375,7 +395,7 @@ export function HelpDialog({ page, onClose }) {
         style={{ width: '100%', maxWidth: 900, maxHeight: 'calc(100dvh - 24px)', boxSizing: 'border-box', display: 'flex', gap: 14,
           padding: 4, boxShadow: '0 8px 0 rgba(0,0,0,.35)' }}>
         <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-          <GuidePortrait scale={3} say={body} talkKey={page + tab}/>
+          <GuidePortrait scale={3} say={fb ? FB_SAY : body} talkKey={page + tab}/>
           <NameTag/>
         </div>
         <div style={{ flex: '1 1 auto', minWidth: 0, background: CREAM, border: '3px solid ' + INK, padding: '10px 14px',
@@ -395,8 +415,12 @@ export function HelpDialog({ page, onClose }) {
               ))}
             </div>
           )}
+          {fb ? <FeedbackForm send={feedback} page={page} onClose={onClose}/> : <>
           <p role="tabpanel" style={{ margin: 0, fontSize: 18, lineHeight: 1.6, fontWeight: 600, minHeight: 96 }}><GuideText text={body}/></p>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+            {page === 'home' && store.patchId && (
+              <PxButton color="blue" onClick={() => { onClose(); showPatch(); }} style={{ minHeight: 40, fontSize: 15 }}>📰 มีอะไรใหม่</PxButton>
+            )}
             {page === 'home' && (
               <PxButton color="blue" onClick={() => { onClose(); startTour(); }} style={{ minHeight: 40, fontSize: 15 }}>
                 ▶ ดูทัวร์อีกครั้ง</PxButton>
@@ -409,8 +433,71 @@ export function HelpDialog({ page, onClose }) {
               <PxButton onClick={() => setTab(tab + 1)} style={{ minHeight: 40, fontSize: 15 }}>ต่อไป →</PxButton>
             )}
             <PxButton color="gold" onClick={onClose} style={{ minHeight: 40, fontSize: 15, color: INK }}>เข้าใจแล้ว</PxButton>
-          </div>
+          </div></>}
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ── "💬 บอก Mr.AT" (feedback) ─────────────────────────────────────
+// Mock: .claude/mock/feedback-mock.html. Goes to the Feedback sheet (Apps Script sendFeedback, 3 a day, name + room).
+// Words: an in-game notice — never "ครู…" as the speaker.
+const FB_SAY = 'มีอะไรอยากบอกเรา? พิมพ์มาได้เลย ทุกข้อความมีคนอ่านแน่นอน!';
+const FB_KINDS = [['bug', '🐞', 'เจอปัญหา'], ['idea', '💡', 'อยากให้มี'], ['like', '❤️', 'ชอบอะไร'], ['other', '💬', 'อื่น ๆ']];
+const FB_HINT = { bug: 'เช่น กดปุ่มนี้แล้วไม่ไป · ตัวหนังสือซ้อนกัน · บอกด้วยนะว่าอยู่หน้าไหน', idea: 'เช่น อยากได้ชุดนี้ · อยากให้มีบอสแบบนี้',
+  like: 'เช่น ชอบด่านไหน ชอบตัวละครตัวไหน', other: 'อยากบอกอะไรก็พิมพ์มาได้เลย' };
+const FB_MAX = 300;
+function FeedbackForm({ send, page, onClose }) {
+  const [kind, setKind] = useState('');
+  const [text, setText] = useState('');
+  const [state, setState] = useState(send ? 'form' : 'guest');   // form | busy | sent | limit | guest | error
+  const ok = kind && text.trim().length >= 5 && (state === 'form' || state === 'error');
+  const boxRef = useRef(null);
+  const submit = async () => {
+    if (!ok) return;
+    setState('busy');
+    try {
+      const r = await send(kind, text.trim());
+      setState(r && r.error === 'LIMIT' ? 'limit' : r && r.error ? 'error' : 'sent');
+    } catch (e) { setState(e && e.message === 'LIMIT' ? 'limit' : 'error'); }   // apiRequest throws the server's error
+  };
+  const btn = (k, emoji, name) => (
+    <button key={k} role="radio" aria-checked={k === kind} onClick={() => { setKind(k); setTimeout(() => boxRef.current && boxRef.current.focus(), 0); }}
+      disabled={state === 'busy'}
+      style={{ border: '3px solid ' + INK, background: k === kind ? '#FFC23D' : '#F8EED2', borderRadius: 6, padding: '6px 4px', fontFamily: TH_FONT,
+        fontSize: 14, fontWeight: 700, color: INK, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+        boxShadow: k === kind ? 'inset 0 -4px 0 rgba(59,36,22,.25)' : 'none' }}>
+      <span style={{ fontSize: 24, lineHeight: 1.1 }}>{emoji}</span>{name}</button>);
+  if (state === 'sent') return (
+    <div role="tabpanel" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center', padding: '16px 0' }}>
+      <div style={{ fontSize: 44 }}>💌</div>
+      <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55, fontWeight: 600 }}>ส่งเรียบร้อย! ขอบคุณที่ช่วยบอกนะ<br/>ถ้าเป็นปัญหา จะรีบแก้ให้เร็วที่สุด</p>
+      <PxButton color="gold" onClick={onClose} style={{ minHeight: 40, fontSize: 15, color: INK }}>เข้าใจแล้ว</PxButton>
+    </div>);
+  const warn = state === 'guest' ? '🔒 ต้องเข้าสู่ระบบก่อนนะ ถึงจะส่งข้อความได้'
+    : state === 'limit' ? '📮 วันนี้ส่งครบ 3 ข้อความแล้ว พรุ่งนี้ส่งใหม่ได้นะ'
+    : state === 'error' ? '⚠️ ส่งไม่สำเร็จ ลองใหม่อีกครั้งนะ' : '';
+  return (
+    <div role="tabpanel" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+      <p style={{ margin: 0, fontSize: 17, lineHeight: 1.55, fontWeight: 600 }}>{FB_SAY}</p>
+      {state === 'guest' || state === 'limit' ? null : <>
+        <div role="radiogroup" aria-label="เรื่องอะไร" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+          {FB_KINDS.map(([k, e, n]) => btn(k, e, n))}</div>
+        <textarea ref={boxRef} value={text} maxLength={FB_MAX} disabled={!kind || state === 'busy'} onChange={e => setText(e.target.value)}
+          placeholder={kind ? FB_HINT[kind] : 'เลือกก่อนว่าเรื่องอะไร แล้วพิมพ์ตรงนี้'}
+          style={{ width: '100%', boxSizing: 'border-box', minHeight: 90, resize: 'none', border: '3px solid ' + INK, borderRadius: 4, background: '#FFFDF6',
+            padding: '8px 10px', fontFamily: TH_FONT, fontSize: 17, lineHeight: 1.5, color: INK }}/>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 600, color: '#6A4A30' }}>
+          👀 ข้อความจะแนบชื่อและห้องของเราไปด้วย · ส่งได้วันละ 3 ข้อความ
+          <span style={{ marginLeft: 'auto', fontFamily: PX_FONT, fontSize: 10 }}>{text.length}/{FB_MAX}</span>
+        </div></>}
+      {warn && <div style={{ background: '#FFE7A3', border: '2px solid ' + INK, borderRadius: 4, padding: '6px 10px', fontSize: 14, fontWeight: 700 }}>{warn}</div>}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+        <PxButton onClick={onClose} style={{ minHeight: 40, fontSize: 15 }}>{state === 'form' || state === 'busy' || state === 'error' ? 'ยกเลิก' : 'เข้าใจแล้ว'}</PxButton>
+        {(state === 'form' || state === 'busy' || state === 'error') &&
+          <PxButton color="blue" disabled={!kind || text.trim().length < 5 || state === 'busy'} onClick={submit}
+            style={{ minHeight: 40, fontSize: 15 }}>{state === 'busy' ? 'กำลังส่ง…' : '📨 ส่งข้อความ'}</PxButton>}
       </div>
     </div>
   );

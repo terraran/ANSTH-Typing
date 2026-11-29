@@ -10,6 +10,7 @@
 //   ⚔️ Rush clear = ⭐⭐⭐ paid for every step of the lesson.
 //   Weekly test: joining 50 · beating my own best +50 · place 1/2/3 in my room +100/70/50 (at the end of the week).
 //   Races (5 paid per day): 1v1 win 30 · draw 20 · lose 10 · Battle Royale 1st 40 · 2nd 25 · 3rd 15 · others 10.
+//   Homework (teacher, 29 Nov 2026): passing it 100 (once) + 50 per star (max 250 per homework; more stars later = the difference).
 // ═══════════════════════════════════════════════════════════════
 import { LESSONS } from '../data/lessons';
 import { hsKey } from './scoring';
@@ -20,6 +21,7 @@ export const REPLAYS_PER_DAY = 3;
 export const RACES_PER_DAY = 5;
 export const WEEKLY_GEMS = { join: 50, best: 50, place: [100, 70, 50] };
 export const RACE_GEMS = { win: 30, draw: 20, lose: 10, place: [40, 25, 15], other: 10 };
+export const HW_GEMS = { pass: 100, star: 50 };
 export const stageMult = stage => 1 + 0.125 * (Math.max(1, Number(stage) || 1) - 1);
 
 // One curriculum step played. paid = { stepKey: stars already paid for } · replaysToday = paid replays of this step today.
@@ -69,6 +71,15 @@ export function backPay(progress) {
   return { amount, stars, rush, paid };
 }
 
+// One homework attempt. paid = { pass: true if the pass bonus was paid, stars: stars already paid for } (this homework).
+export function homeworkGems({ stars, passed, paid = {} }) {
+  const lines = [], prev = paid.stars || 0, next = { pass: !!paid.pass, stars: Math.max(prev, stars) };
+  if (passed && !paid.pass) { lines.push({ kind: 'hwPass', amount: HW_GEMS.pass }); next.pass = true; }
+  if (stars > prev) lines.push({ kind: 'hwStars', stars, prev, amount: (stars - prev) * HW_GEMS.star });
+  if (!lines.length) lines.push({ kind: stars ? 'hwDone' : 'zero', amount: 0 });
+  return { earned: lines.reduce((a, l) => a + l.amount, 0), lines, paid: next };
+}
+
 export function raceGems({ type, result, place, racesToday = 0 }) {
   if (racesToday >= RACES_PER_DAY) return { earned: 0, lines: [{ kind: 'raceCap', amount: 0 }] };
   const line = type === 'royale'
@@ -96,10 +107,13 @@ export function lineText(l) {
     case 'lose':    return `ร่วมแข่ง 1v1 (รอบที่ ${l.n} จาก ${l.max} วันนี้)`;
     case 'place':   return `Battle Royale อันดับ ${l.place} (รอบที่ ${l.n} จาก ${l.max} วันนี้)`;
     case 'raceCap': return 'วันนี้ได้เพชรจากการแข่งครบ 5 รอบแล้ว — แข่งต่อได้ แต่พรุ่งนี้ถึงได้เพชรอีก';
+    case 'hwPass':  return '📒 ส่งการบ้านผ่าน';
+    case 'hwStars': return l.prev ? `${st(l.prev)} → ${st(l.stars)} ดาวการบ้านเพิ่ม` : `${st(l.stars)} ดาวการบ้าน (ดาวละ ${HW_GEMS.star})`;
+    case 'hwDone':  return 'การบ้านนี้ได้เพชรไปแล้ว — ได้ดาวเพิ่มถึงได้อีก';
     default:        return '';
   }
 }
-export const isNote = l => l.kind === 'cap' || l.kind === 'zero' || l.kind === 'raceCap' || l.kind === 'rankLater';
+export const isNote = l => l.kind === 'cap' || l.kind === 'zero' || l.kind === 'raceCap' || l.kind === 'rankLater' || l.kind === 'hwDone';
 
 // ── Stand-in wallet on this device (edition.json "shop": "demo" — local testing only, never on the site) ──
 const LS = 'gemDemo';
@@ -133,6 +147,13 @@ export const demoWallet = {
     const r = lessonGems({ lesson, exercise, stars, paid: w.paid, replaysToday: dayCount(w, 'replay', key), rushClear });
     if (r.lines.some(l => l.kind === 'replay')) w.log.push({ day: today(), kind: 'replay', ref: key });
     w.paid = r.paid; w.gems += r.earned; writeDemo(w);
+    return { earned: r.earned, lines: r.lines, gems: w.gems };
+  },
+  homework({ hwId, stars, passed }) {
+    const w = readDemo(); if (!w) return null;
+    w.hw = w.hw || {};
+    const r = homeworkGems({ stars, passed, paid: w.hw[hwId] });
+    w.hw[hwId] = r.paid; w.gems += r.earned; writeDemo(w);
     return { earned: r.earned, lines: r.lines, gems: w.gems };
   },
   race({ type, result, place }) {

@@ -27,6 +27,9 @@ export const saveCharacter = (classCode, studentName, cfg) =>
 export const getWallet = ({ classCode, studentName }) => apiRequest('getWallet', { code: classCode, student: studentName });
 // → { gems, owned } · throws NOT_ENOUGH | NOT_FOR_SALE | OWNED
 export const buyItem = ({ classCode, studentName, item }) => apiRequest('buyItem', { code: classCode, student: studentName, item });
+// "💬 บอก Mr.AT" → Feedback sheet (Apps Script sendFeedback: 3 a day per student) · error LIMIT when the day's 3 are used
+export const sendFeedback = ({ classCode, studentName, kind, text, page, screen }) =>
+  apiRequest('sendFeedback', { code: classCode, student: studentName, kind, text, page, screen });
 
 export const getStats = apiGetStudentStats;
 export const markTipsSeen = apiMarkTipsSeen;

@@ -9,7 +9,7 @@
   const h = React.createElement;
   const { useState, useEffect, useRef } = React;
   const BASE = 'assets/char/';
-  const VER = '7';               // bump after replacing any asset file (cache-busting)
+  const VER = '8';               // bump after replacing any asset file (cache-busting)
   const TF = "'Noto Sans Thai Looped','Sarabun','Noto Sans Thai',sans-serif";
 
   // ── Choices ─────────────────────────────────────────────────
@@ -129,7 +129,38 @@
     { id: 'neon',   name: 'เขียวนีออน', shop: true, ramp: [[30, 120, 20], [180, 255, 90]] },
     { id: 'gold',   name: 'ทองคำ',     shop: true, ramp: [[120, 80, 10], [255, 226, 100]] },
   ];
-  const OPTIONS = { body: BODIES, hair: HAIRSTYLES, hairColor: HAIR_COLORS, skin: SKIN_TONES, socks: SCHOOL_SOCKS, shoes: SHOE_COLORS };
+  // Hats and glasses (dress-up shop). Hat art = assets/char/hats.png + char.json "hats" (position on idle frame 0 and
+  // how the hat sits: sit = on top of the hair · band = as drawn · cover = hair under it hidden · hide = covers the
+  // whole head), baked from .claude/mock/hats.html. Glasses are drawn here pixel by pixel (FACE_ART).
+  const HATS = [
+    { id: 'none', name: 'ไม่ใส่' },
+    { id: 'crown', name: 'มงกุฎ', shop: true }, { id: 'tiara', name: 'มงกุฎเจ้าหญิง', shop: true },
+    { id: 'chada', name: 'ชฎา', shop: true }, { id: 'ratklao', name: 'รัดเกล้า', shop: true },
+    { id: 'kanzashi', name: 'ปิ่นดอกไม้', shop: true }, { id: 'turban', name: 'ผ้าโพกหัว', shop: true },
+    { id: 'veil', name: 'มงกุฎอาหรับ', shop: true }, { id: 'mongkol', name: 'มงคล', shop: true },
+    { id: 'knight', name: 'หมวกอัศวิน', shop: true }, { id: 'kabuto', name: 'หมวกซามูไร', shop: true },
+    { id: 'viking', name: 'หมวกไวกิ้ง', shop: true }, { id: 'roman', name: 'หมวกโรมัน', shop: true },
+    { id: 'chinese', name: 'หมวกแม่ทัพจีน', shop: true }, { id: 'mongol', name: 'หมวกมองโกล', shop: true },
+    { id: 'cap', name: 'แก๊ป', shop: true, cap: true }, { id: 'capback', name: 'แก๊ปกลับหลัง', shop: true, cap: true },
+    { id: 'rpg_warrior', name: 'หมวกนักรบ', shop: true }, { id: 'rpg_mage', name: 'หมวกจอมเวท', shop: true },
+    { id: 'rpg_archer', name: 'หมวกนักธนู', shop: true }, { id: 'rpg_rogue', name: 'ฮู้ดนักย่อง', shop: true },
+    { id: 'rpg_cleric', name: 'หมวกนักบวช', shop: true }, { id: 'rpg_fighter', name: 'ผ้าคาดหัวนักพรต', shop: true },
+    { id: 'rpg_bard', name: 'หมวกกวี', shop: true },
+  ];
+  // Cap colours: the cap art is red; the others are a hue swap (capImg). Free once the cap is bought.
+  const CAP_COLORS = [
+    { id: 'red', name: 'แดง', hue: null, swatch: '#C62828' }, { id: 'blue', name: 'น้ำเงิน', hue: 220, swatch: '#1E5BC6' },
+    { id: 'green', name: 'เขียว', hue: 130, swatch: '#2E9A3A' }, { id: 'black', name: 'ดำ', hue: 'k', swatch: '#2A2A30' },
+    { id: 'yellow', name: 'เหลือง', hue: 48, swatch: '#E0B020' }, { id: 'pink', name: 'ชมพู', hue: 320, swatch: '#D9479B' },
+  ];
+  const FACES = [
+    { id: 'none', name: 'ไม่ใส่' },
+    { id: 'round', name: 'แว่นกลม', shop: true }, { id: 'sun', name: 'แว่นกันแดด', shop: true },
+    { id: 'star', name: 'แว่นดาว', shop: true }, { id: 'heart', name: 'แว่นหัวใจ', shop: true },
+    { id: 'patch', name: 'ผ้าปิดตาโจรสลัด', shop: true },
+  ];
+  const OPTIONS = { body: BODIES, hair: HAIRSTYLES, hairColor: HAIR_COLORS, skin: SKIN_TONES, socks: SCHOOL_SOCKS, shoes: SHOE_COLORS,
+    hat: HATS, hatColor: CAP_COLORS, face: FACES };
   const byId = (list, id) => list.find(o => o.id === id);
   const free = list => list.filter(o => !o.shop);      // what anyone may pick without buying
 
@@ -152,7 +183,7 @@
   function defaults(body) {
     const b = byId(BODIES, body) || BODIES[0];
     return { body: b.id, hair: genderOf(b.id) === 'girl' ? 'f02_ponytail' : 'm01_neat', hairColor: 'black',
-      skin: 'natural', socks: b.socks, shoes: b.shoes };
+      skin: 'natural', socks: b.socks, shoes: b.shoes, hat: 'none', hatColor: 'red', face: 'none' };
   }
   // Accepts anything (object or JSON string); returns a valid config or null.
   function sanitize(raw) {
@@ -168,7 +199,7 @@
     return { body: body || pick(BODIES), hair: pick(HAIRSTYLES), hairColor: pick(HAIR_COLORS),
       skin: pick(SKIN_TONES), socks: pick(OPTIONS.socks), shoes: pick(SHOE_COLORS) };
   }
-  const keyOf = c => [c.body, c.hair, c.hairColor, c.skin, c.socks, c.shoes].join('|');
+  const keyOf = c => [c.body, c.hair, c.hairColor, c.skin, c.socks, c.shoes, c.hat, c.hatColor, c.face].join('|');
   function loadLocal(who) {
     try { return sanitize(localStorage.getItem('char_v1:' + (who || 'guest'))); } catch (e) { return null; }
   }
@@ -198,8 +229,15 @@
   }
   // A room player's look: their saved character, else the one from their name.
   function fromPlayer(p) { return sanitize(p && p.char) || fromName(p && p.name); }
-  // Short JSON string for the Firebase `char` field (rules allow ≤ 200 chars).
-  function toWire(cfg) { const c = sanitize(cfg); return c ? JSON.stringify(c) : ''; }
+  // Short JSON string for the Firebase `char` field (rules allow ≤ 200 chars): no hat / glasses / cap colour = left out
+  // (sanitize puts the defaults back), so the longest look still fits.
+  function toWire(cfg) {
+    const c = sanitize(cfg); if (!c) return '';
+    if (c.hat === 'none') delete c.hat;
+    if (!c.hat || !byId(HATS, c.hat).cap) delete c.hatColor;
+    if (c.face === 'none') delete c.face;
+    return JSON.stringify(c);
+  }
 
   // ── Asset loading ───────────────────────────────────────────
   let _data = null, _loading = null;
@@ -220,6 +258,7 @@
         const imgs = {};
         const jobs = Object.entries(j.sheets).map(async ([k, f]) => { imgs['body_' + k] = await loadImg(BASE + f + '?v=' + VER); });
         Object.entries(j.hair).forEach(([k, s]) => jobs.push((async () => { imgs['hair_' + k] = await loadImg(BASE + 'hair/' + s.file + '?v=' + VER); })()));
+        if (j.hats) jobs.push((async () => { imgs.hats = await loadImg(BASE + j.hats.file + '?v=' + VER); })());
         await Promise.all(jobs);
         j.imgs = imgs;
         _data = j;
@@ -485,6 +524,172 @@
     return cv;
   }
 
+  // ── Hats ────────────────────────────────────────────────────
+  // One hat, cut from the atlas: img + where it sits on the head anchor (dx, dy) + per column (rx) its lowest and highest
+  // pixel (ry), used to hide the hair under it. Built once.
+  const _hats = {};
+  function hatGeo(D, id) {
+    if (_hats[id]) return _hats[id];
+    const it = D.hats && D.hats.items[id];
+    if (!it || !D.imgs.hats) return null;
+    const img = document.createElement('canvas'); img.width = it.w; img.height = it.h;
+    const g = img.getContext('2d'); g.drawImage(D.imgs.hats, it.x, it.y, it.w, it.h, 0, 0, it.w, it.h);
+    const d = g.getImageData(0, 0, it.w, it.h).data, bottom = {}, top = {};
+    for (let y = 0; y < it.h; y++) for (let x = 0; x < it.w; x++) if (d[(y * it.w + x) * 4 + 3] > 128) {
+      const rx = x + it.dx, ry = y + it.dy; bottom[rx] = ry; if (!(rx in top)) top[rx] = ry;
+    }
+    return (_hats[id] = { id, img, dx: it.dx, dy: it.dy, mode: it.mode, bottom, top, tint: {} });
+  }
+  // Caps are drawn red: other colours swap the hue of the red pixels ('k' = black). Outline and white logo stay.
+  function capImg(H, color) {
+    const want = (byId(CAP_COLORS, color) || {}).hue;
+    if (want == null) return H.img;
+    if (H.tint[color]) return H.tint[color];
+    const c = document.createElement('canvas'); c.width = H.img.width; c.height = H.img.height;
+    const g = c.getContext('2d'); g.drawImage(H.img, 0, 0);
+    const im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+    for (let k = 0; k < d.length; k += 4) {
+      if (!d[k + 3]) continue;
+      const r = d[k] / 255, gg = d[k + 1] / 255, b = d[k + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, ch = mx - mn;
+      if (ch < .18) continue;
+      let hh = mx === r ? ((gg - b) / ch) % 6 : mx === gg ? (b - r) / ch + 2 : (r - gg) / ch + 4; hh *= 60; if (hh < 0) hh += 360;
+      if (hh > 40 && hh < 320) continue;
+      const sat = ch / (1 - Math.abs(2 * l - 1));
+      const [H2, S2, L2] = want === 'k' ? [230, .12, l * .42] : [want, sat, want === 48 ? Math.min(.62, l + .12) : l];
+      const C = (1 - Math.abs(2 * L2 - 1)) * S2, X = C * (1 - Math.abs((H2 / 60) % 2 - 1)), m = L2 - C / 2;
+      const [r1, g1, b1] = H2 < 60 ? [C, X, 0] : H2 < 120 ? [X, C, 0] : H2 < 180 ? [0, C, X] : H2 < 240 ? [0, X, C] : H2 < 300 ? [X, 0, C] : [C, 0, X];
+      d[k] = (r1 + m) * 255; d[k + 1] = (g1 + m) * 255; d[k + 2] = (b1 + m) * 255;
+    }
+    g.putImageData(im, 0, 0);
+    return (H.tint[color] = c);
+  }
+  // cover: clear the hair under the hat (each hat column down to its lowest pixel; beside the hat, down to the hat's
+  // edge on that side; anything above its top), then drop hair crumbs of fewer than 6 pixels.
+  function coverHair(ov, style, H) {
+    const c = document.createElement('canvas'); c.width = ov.width; c.height = ov.height;
+    const g = c.getContext('2d'); g.drawImage(ov, 0, 0);
+    const im = g.getImageData(0, 0, c.width, c.height), d = im.data, W = c.width;
+    const top = Math.min(...Object.values(H.top)), xs = Object.keys(H.bottom).map(Number), x0 = Math.min(...xs), x1 = Math.max(...xs);
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < W; x++) {
+      const rx = x + style.offset.x, ry = y + style.offset.y;
+      const b = H.bottom[rx] !== undefined ? H.bottom[rx] : rx < x0 ? H.bottom[x0] : H.bottom[x1];
+      if (ry <= b || ry < top) d[(y * W + x) * 4 + 3] = 0;
+    }
+    const seen = new Uint8Array(W * c.height);
+    for (let s0 = 0; s0 < seen.length; s0++) {
+      if (seen[s0] || !d[s0 * 4 + 3]) continue;
+      const part = [s0], st = [s0]; seen[s0] = 1;
+      while (st.length) {
+        const p = st.pop(), x = p % W, y = (p - x) / W;
+        for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const X = x + ox, Y = y + oy, q = Y * W + X;
+          if (X < 0 || Y < 0 || X >= W || Y >= c.height || seen[q] || !d[q * 4 + 3]) continue;
+          seen[q] = 1; st.push(q); part.push(q);
+        }
+      }
+      if (part.length < 6) for (const p of part) d[p * 4 + 3] = 0;
+    }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+  // hide: long styles let the hair down behind the back instead (teacher's sketch): a strip ~2 px past the body,
+  // from under the hat's back rim to the shoulder blades, in the style's own colours. Drawn behind the body.
+  const LONG_HAIR = ['f02_ponytail', 'f03_pigtails', 'f04_bun', 'f05_braid'];
+  const LET_DOWN = ['#222222', '#212122', '#212322', '#212322', '#212122', '#212122', '#212322', '#212322',
+    '#212122', '#112122', '#212122', '#212122', '#2121#2', '#121#22', ' #1# #2', '  #  # '];   // rx -2..4 from ry 9
+  function letDownHair(ov, H) {
+    const dd = ov.getContext('2d').getImageData(0, 0, ov.width, ov.height).data, seen = {};
+    for (let k = 0; k < dd.length; k += 4) if (dd[k + 3] > 128) seen[dd[k] + ',' + dd[k + 1] + ',' + dd[k + 2]] = 1;
+    const cols = Object.keys(seen).map(s => s.split(',').map(Number)).sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]));
+    if (!cols.length) return null;
+    const pick = f => cols[Math.min(cols.length - 1, Math.round(f * (cols.length - 1)))];
+    const pal = { '#': cols[0], 1: pick(.25), 2: pick(.5), 3: pick(.75) };
+    const ld = document.createElement('canvas'); ld.width = 7; ld.height = LET_DOWN.length;
+    const g = ld.getContext('2d');
+    LET_DOWN.forEach((row, j) => [...row].forEach((ch, i) => { const q = pal[ch]; if (!q) return; g.fillStyle = 'rgb(' + q + ')'; g.fillRect(i, j, 1, 1); }));
+    // Left of the hat the top is slanted (starts under the back rim, one row lower per column out); horns / plumes
+    // sticking out high don't count as the rim.
+    const rimX = Math.min(...Object.entries(H.bottom).filter(([, y]) => y >= 10).map(([x]) => +x)), rim = H.bottom[rimX];
+    for (let i = 0; i < ld.width; i++) {
+      const rx = i - 2; if (rx >= rimX) continue;
+      const t = Math.max(0, rim + (rimX - rx) - 9);
+      g.clearRect(i, 0, 1, t);
+      if (g.getImageData(i, t, 1, 1).data[3]) { g.fillStyle = 'rgb(' + pal['#'] + ')'; g.fillRect(i, t, 1, 1); }
+    }
+    return ld;
+  }
+
+  // ── Glasses ─────────────────────────────────────────────────
+  // Pixel art over idle frame 0 (head anchor = 0,0): column 0 = rx 2, row 0 = ry y.
+  // # frame · l lens (see-through) · w glint · a arm · p patch · s strap. Placement follows the teacher's own heart:
+  // top frame on the eyelid row (ry 11), near lens rx 5..11, bridge rx 11..12, far lens to the face edge, one-pixel arm.
+  const FACE_ART = {
+    round: { y: 11, pal: { '#': '#2a2630', l: 'rgba(190,225,255,.20)', a: '#1e1b23' }, rows: [
+      '....#####..##.', '..a#lllll##ll#', '...#lllll##ll#', '...#lllll##ll#', '....#####..##.'] },
+    sun: { y: 11, pal: { '#': '#15131a', l: '#2b2d3c', w: '#9aa6c8', a: '#0f0e13' }, rows: [
+      '....#####..##.', '..a#wllll##ll#', '...#lwlll##ll#', '...#lllll##ll#', '....#####..##.'] },
+    star: { y: 10, pal: { '#': '#e0a010', l: 'rgba(255,220,80,.30)', a: '#a1730b' }, rows: [
+      '......#.......', '.....#l#....#.', '..a##lll##.#l#', '...#lllll##ll#', '....#lll#..#l#', '....#l#l#..#.#', '....##.##.....'] },
+    heart: { y: 11, pal: { '#': '#c8204a', l: 'rgba(255,110,150,.40)', w: '#ffd0dc', a: '#901735' }, rows: [
+      '....##l##..##.', '..a#lllll##ll#', '...#lllll##lw#', '....#lwl#..#w#', '.....#w#....#.', '......#.......'] },
+    patch: { y: 6, pal: { p: '#1c1a20', w: '#4a4652', s: '#5a3a26' }, rows: [
+      '............s.', '...........s..', '..........s...', '.........s....', '........s.....', '.....wppp.....',
+      'sssspppppp....', '....pppppp....', '.....pppp.....'] },
+  };
+  Object.values(FACE_ART).forEach(F => { F.px = {}; F.rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') F.px[(i + 2) + ',' + (F.y + j)] = ch; })); });
+  // The face is not rigid while running: the near eye moves left / down, the far eye stays at the face edge (sometimes
+  // lower — the head tilts), the chin does not always drop with the eyes. So glasses come in three parts, per frame:
+  // n = near lens + arm (rx <= 11) follow the near eye's white, f = far lens (rx >= 12) the far eye's white,
+  // c = rows under the eyes (ry >= 14) the chin. Measured once on the boy sheet (every outfit shares its head).
+  let _faceOff = null;
+  function faceOffsets(D) {
+    if (_faceOff) return _faceOff;
+    const S = D.frameSize, src = D.imgs.body_boy, cv = document.createElement('canvas');
+    cv.width = src.width; cv.height = src.height;
+    const g = cv.getContext('2d'); g.drawImage(src, 0, 0);
+    const a0 = D.headAnchor.idle[0], ref = g.getImageData(0, D.animations.idle.row * S, S, S).data;
+    const white = (d, k) => d[k + 3] > 128 && Math.abs(d[k] - 206) < 6 && Math.abs(d[k + 1] - 208) < 6 && Math.abs(d[k + 2] - 220) < 6;
+    _faceOff = {};
+    Object.entries(D.animations).forEach(([name, a]) => { _faceOff[name] = (D.headAnchor[name] || []).map((anc, i) => {
+      const d = g.getImageData(i * S, a.row * S, S, S).data, at = (rx, ry) => ((anc.y + ry) * S + anc.x + rx) * 4;
+      // whole-face match (eyes left out: they blink / close) — used when the eyes are closed
+      let best = -1, off = [0, 0];
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        let n = 0;
+        for (let ry = 8; ry <= 17; ry++) for (let rx = 3; rx <= 15; rx++) {
+          if (rx >= 6 && ry >= 11 && ry <= 14) continue;
+          const k = ((a0.y + ry) * S + a0.x + rx) * 4; if (ref[k + 3] < 128) continue;
+          const X = anc.x + rx + dx, Y = anc.y + ry + dy; if (X < 0 || Y < 0 || X >= S || Y >= S) continue;
+          const q = (Y * S + X) * 4;
+          if (d[q + 3] > 128 && Math.abs(d[q] - ref[k]) + Math.abs(d[q + 1] - ref[k + 1]) + Math.abs(d[q + 2] - ref[k + 2]) < 20) n++;
+        }
+        if (n > best || (n === best && Math.abs(dx) + Math.abs(dy) < Math.abs(off[0]) + Math.abs(off[1]))) { best = n; off = [dx, dy]; }
+      }
+      let near = null, far = null, chin = null;
+      for (let ry = 11; ry <= 16; ry++) for (let rx = 6; rx <= 10; rx++) if (white(d, at(rx, ry)) && (!near || ry > near[1])) near = [rx, ry];
+      for (let ry = 10; ry <= 16 && !far; ry++) for (let rx = 12; rx <= 16 && !far; rx++) if (white(d, at(rx, ry))) far = [rx, ry];
+      for (let ry = 15; ry <= 21 && chin == null; ry++) { const k = at(10, ry); if (d[k + 3] > 128 && d[k] + d[k + 1] + d[k + 2] < 60) chin = ry; }
+      const n = near ? [near[0] - 8, near[1] - 14] : off;
+      return { n, f: far ? [far[0] - 14, far[1] - 12] : [0, n[1]], c: chin == null ? n[1] : chin - 18 };
+    }); });
+    return _faceOff;
+  }
+  // Glasses pixels for one frame → [[rx, ry, ch]] relative to that frame's head anchor.
+  function placeFace(px, o) {
+    const out = [];
+    Object.entries(px).forEach(([k, ch]) => {
+      const [x, y] = k.split(',').map(Number), far = x >= 12 && ch !== 'a', [dx, dy] = far ? o.f : o.n;
+      const low = Math.min(dy, o.c), squash = dy - low;           // face shorter under the eyes → drop row(s) above ry 14
+      if (y >= 14) out.push([x + dx, y + low, ch]);
+      else if (y <= 13 - squash) out.push([x + dx, y + dy, ch]);
+    });
+    for (let gx = 11 + o.n[0] + 1; gx < 12 + o.f[0]; gx++) [12, 13].forEach(ry => {   // near lens moved left: stretch the bridge
+      const a = px['11,' + ry], b = px['12,' + ry];
+      if (a && b && a !== 'l' && b !== 'l') out.push([gx, ry + o.n[1], '#']);
+    });
+    return out;
+  }
+
   // Tail swing per frame (px, + = towards the face). Animations not listed keep the tail still
   // apart from the one-frame lag behind the head's bob.
   const TAIL_SWAY = { run: [0, -1, -1, 0, -1, -1], cheer: [0, 0, -1, -1] };
@@ -508,14 +713,26 @@
       const src = D.imgs['body_' + (outfit.sheet || outfit.id)];
       const sheet = outfit.gov ? paintGov(src, outfit, bodyMap, D) : recolorCanvas(src, bodyMap);
       const style = D.hair[cfg.hair];
+      const H = cfg.hat !== 'none' ? hatGeo(D, cfg.hat) : null, F = FACE_ART[cfg.face];
+      let hairTop = 0, letDown = null;
       if (style) {
         const hairMap = rampMap(style.hairColours, hairRamp, new Map(skinMap));
-        let ov = recolorCanvas(D.imgs['hair_' + cfg.hair], hairMap);
+        let ov = recolorCanvas(D.imgs['hair_' + cfg.hair], hairMap), noTail = false;
+        if (H) {
+          const od = ov.getContext('2d').getImageData(0, 0, ov.width, ov.height).data;
+          while (hairTop < ov.height && ![...Array(ov.width).keys()].some(x => od[(hairTop * ov.width + x) * 4 + 3])) hairTop++;
+          if (H.mode === 'cover') ov = coverHair(ov, style, H);
+          if (H.mode === 'hide') {          // the whole head is under the hat: no hair (long styles: let down behind)
+            if (LONG_HAIR.includes(cfg.hair)) letDown = letDownHair(ov, H);
+            const blank = document.createElement('canvas'); blank.width = ov.width; blank.height = ov.height;
+            ov = blank; noTail = true;
+          }
+        }
         // Tail styles (ponytail, pigtails, braid): the tail is cut out and drawn with its own small
         // offset per frame — it swings back while running and lags one frame behind the head's bob.
         // The bridge (tail's top 2 rows, drawn in place) keeps it joined to the head when it moves.
         let tail = null, bridge = null;
-        if (style.tail) {
+        if (style.tail && !noTail) {
           const [x0, y0, x1, y1] = style.tail, w = x1 - x0 + 1, hgt = y1 - y0 + 1;
           const cut = (h2) => { const c = document.createElement('canvas'); c.width = ov.width; c.height = ov.height;
             c.getContext('2d').drawImage(ov, x0, y0, w, h2, x0, y0, w, h2); return c; };
@@ -543,6 +760,28 @@
             ctx.restore();
           });
         });
+      }
+      // Hat and glasses, every frame. A hat that covers the head goes over the glasses (the arm runs under it,
+      // the lenses show through its face opening); other hats sit above the eyes, so the glasses go on top.
+      if (H || F) {
+        const ctx = sheet.getContext('2d'), offs = F ? faceOffsets(D) : null;
+        const lift = H && H.mode === 'sit' && style ? Math.max(0, -(style.offset.y + hairTop) - 1) : 0;
+        const hatImg = H && (byId(HATS, H.id).cap ? capImg(H, cfg.hatColor) : H.img);
+        Object.entries(D.animations).forEach(([name, a]) => (D.headAnchor[name] || []).forEach((anc, i) => {
+          const fx = i * S, fy = a.row * S, ax = fx + anc.x, ay = fy + anc.y;
+          const glasses = () => F && placeFace(F.px, (offs[name] || [])[i] || { n: [0, 0], f: [0, 0], c: 0 }).forEach(([x, y, ch]) => {
+            const c = F.pal[ch]; if (!c) return; ctx.fillStyle = c; ctx.fillRect(ax + x, ay + y, 1, 1);
+          });
+          ctx.save();
+          ctx.beginPath(); ctx.rect(fx, fy, S, S); ctx.clip();
+          if (H && H.mode === 'hide') glasses();
+          if (H) {
+            if (letDown) { ctx.globalCompositeOperation = 'destination-over'; ctx.drawImage(letDown, ax - 2, ay + 9); ctx.globalCompositeOperation = 'source-over'; }
+            ctx.drawImage(hatImg, ax + H.dx, ay + H.dy - lift);
+          }
+          if (!H || H.mode !== 'hide') glasses();
+          ctx.restore();
+        }));
       }
       const sprite = { cfg, sheet, size: S, anims: D.animations };
       _cache.set(key, sprite);

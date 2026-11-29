@@ -2,7 +2,7 @@
 // Free looks and bought ones are put on right away; shop looks can be tried on, then bought with gems 💎.
 // Mock: .claude/mock/shop.html
 import { SHOP_PRICES, SHOP_SOON, itemKey, ownsLook, priceOf, unownedKeys } from '../data/shop';
-import { FIRST_GEMS, RACE_GEMS, REPLAYS_PER_DAY, RACES_PER_DAY, WEEKLY_GEMS } from '../engine/gems';
+import { FIRST_GEMS, HW_GEMS, RACE_GEMS, REPLAYS_PER_DAY, RACES_PER_DAY, WEEKLY_GEMS } from '../engine/gems';
 import { Gem, fmtGems } from '../ui/gems';
 import { PxButton, Sprite, useShortScreen } from '../ui/pixel';
 
@@ -10,12 +10,12 @@ const { useEffect, useLayoutEffect, useMemo, useRef, useState } = React;
 const h = React.createElement;
 
 const CATS = [
-  { k: 'body', t: 'ชุด' }, { k: 'hair', t: 'ทรงผม' }, { k: 'hairColor', t: 'สีผม' },
+  { k: 'body', t: 'ชุด' }, { k: 'hat', t: 'หมวก' }, { k: 'face', t: 'แว่น' }, { k: 'hair', t: 'ทรงผม' }, { k: 'hairColor', t: 'สีผม' },
   { k: 'skin', t: 'สีผิว' }, { k: 'socks', t: 'ถุงเท้า' }, { k: 'shoes', t: 'รองเท้า' },
 ];
 const THUMB = () => {
   const { FULL, HEAD } = CharKit.CROP;
-  return { body: [FULL, 1.25], hair: [HEAD, 2], hairColor: [HEAD, 2], skin: [HEAD, 2],
+  return { body: [FULL, 1.25], hat: [HEAD, 2], face: [{ x: 22, y: 12, w: 26, h: 18 }, 2.6], hair: [HEAD, 2], hairColor: [HEAD, 2], skin: [HEAD, 2],
     socks: [{ x: 14, y: 40, w: 36, h: 22 }, 2.2], shoes: [{ x: 14, y: 44, w: 36, h: 18 }, 2.4] };
 };
 const RPG_ICON = { warrior: '⚔️', mage: '🔮', archer: '🏹', rogue: '🗡️', cleric: '✨', fighter: '🥋', bard: '🎻' };
@@ -27,7 +27,7 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
   const gems = wallet?.gems || 0;
   const [saved, setSaved] = useState(() => CharKit.sanitize(initial) || CharKit.defaults('boy'));
   const [draft, setDraft] = useState(saved);
-  const [cat, setCat] = useState('hairColor');
+  const [cat, setCat] = useState('hat');
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(0);
   const [anim, setAnim] = useState('idle');
@@ -88,7 +88,7 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
     try {
       await onBuy(itemKey(trying.k, trying.id), trying.price);
       // put it on and keep the look (only bought things go to the server)
-      const c = CharKit.sanitize({ ...saved, [trying.k]: trying.id });
+      const c = CharKit.sanitize({ ...saved, [trying.k]: trying.id, ...(trying.k === 'hat' ? { hatColor: draft.hatColor } : {}) });
       setSaved(c);
       setModal('bought');
       onSave(c).catch(() => {});
@@ -155,6 +155,8 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
               {c.t}{newCount(c.k) > 0 && <span className="dot">ใหม่ {newCount(c.k)}</span>}
             </button>))}
         </div>
+        {cat === 'hat' && isCap(draft.hat) && <CapColors value={draft.hatColor} free={ownsLook(owned, 'hat', draft.hat)}
+          onPick={id => setDraft(d => ({ ...d, hatColor: id }))}/>}
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13, fontWeight: 700 }}>
           แสดง: {[['all', 'ทั้งหมด'], ['own', 'มีแล้ว'], ['shop', 'ในร้าน']].map(([v, t]) => (
             <button key={v} className={'shop-chip' + (filter === v ? ' on' : '')} onClick={() => { setFilter(v); setPage(0); }}>{t}</button>))}
@@ -204,7 +206,21 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
   );
 }
 
-function ShopModal({ kind, trying, gems, saved, busy, onClose, onBuy }) {
+// Cap colours: shows while a cap is on (worn or tried). Free once the cap is bought (mock .claude/mock/cap-color-mock.html).
+const isCap = id => !!CharKit.OPTIONS.hat.find(o => o.id === id && o.cap);
+function CapColors({ value, free, onPick }) {
+  return (
+    <div className="shop-caps" role="radiogroup" aria-label="สีแก๊ป">
+      สีแก๊ป:
+      {CharKit.OPTIONS.hatColor.map(c => (
+        <button key={c.id} role="radio" aria-checked={c.id === value} aria-label={c.name} title={c.name}
+          className={'shop-sw' + (c.id === value ? ' on' : '')} style={{ background: c.swatch }} onClick={() => onPick(c.id)}/>))}
+      <small>{free ? 'เปลี่ยนสีได้ฟรี' : 'ลองสีได้ · ซื้อแก๊ปครั้งเดียวได้ทุกสี'}</small>
+    </div>
+  );
+}
+
+function ShopModal({ kind, trying, gems, draft, saved, busy, onClose, onBuy }) {
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } };
     window.addEventListener('keydown', onKey, true);
@@ -224,7 +240,7 @@ function ShopModal({ kind, trying, gems, saved, busy, onClose, onBuy }) {
           fontWeight: 800, fontSize: 19, textShadow: '2px 2px 0 #2B4A3A', marginBottom: -6, position: 'relative' }}>{title}</div>
         <div className="px-panel" style={{ padding: '8px 16px 12px', display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', textAlign: 'center' }}>
           {kind === 'confirm' && <>
-            <CharKit.CharCanvas config={{ ...saved, [trying.k]: trying.id }} scale={3}/>
+            <CharKit.CharCanvas config={{ ...saved, [trying.k]: trying.id, ...(trying.k === 'hat' ? { hatColor: draft.hatColor } : {}) }} scale={3}/>
             <div style={{ fontSize: 18, fontWeight: 800 }}>{cat} {nameOf(trying.k, trying.id)}</div>
             <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 22, color: '#1F5F7A', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Gem size="m"/>{fmtGems(trying.price)}</div>
@@ -245,6 +261,8 @@ function ShopModal({ kind, trying, gems, saved, busy, onClose, onBuy }) {
               {row('ได้ดาวครั้งแรก ⭐ / ⭐⭐ / ⭐⭐⭐', FIRST_GEMS.slice(1).join('/'))}
               {row('ด่านยากขึ้น ได้มากขึ้น (ด่าน 9 = 2 เท่า)', '×1–×2')}
               {row(`เล่นซ้ำ (ได้ ${REPLAYS_PER_DAY} ครั้ง/ขั้น/วัน)`, '8–40')}
+              {row('📒 การบ้าน', '', true)}
+              {row('ส่งผ่าน · ดาวละ (สูงสุด 250 ต่อการบ้าน)', `${HW_GEMS.pass} · ${HW_GEMS.star}`)}
               {row('📝 แบบทดสอบประจำสัปดาห์', '', true)}
               {row('เข้าร่วม · ทำลายสถิติตัวเอง', `${WEEKLY_GEMS.join} · +${WEEKLY_GEMS.best}`)}
               {row('อันดับ 1 / 2 / 3 ในห้อง', WEEKLY_GEMS.place.join('/'))}

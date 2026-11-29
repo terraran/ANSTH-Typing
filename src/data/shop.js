@@ -3,14 +3,20 @@
 // Apps Script Shop.gs — the server is the one that takes the gems.
 // Item key = '<character key>:<option id>', e.g. 'hairColor:gold'. RPG outfits are one item for both
 // genders: 'body:rpg_warrior' covers the bodies rpg_warrior_boy and rpg_warrior_girl.
+// A cap is one item for every colour: hatColor is free (only the cap itself is sold).
 
+// Standard prices (teacher, 29 Nov 2026): small things 200 · hats and shoes 500 · outfits 1,500.
+const PRICE = { small: 200, hat: 500, outfit: 1500 };
+const each = (key, ids, price) => Object.fromEntries(ids.map(id => [key + ':' + id, price]));
 export const SHOP_PRICES = {
-  'body:rpg_warrior': 3000, 'body:rpg_archer': 3000, 'body:rpg_mage': 3500, 'body:rpg_rogue': 3500,
-  'body:rpg_cleric': 4000, 'body:rpg_fighter': 4000, 'body:rpg_bard': 5000,
-  'hairColor:mint': 300, 'hairColor:sky': 300, 'hairColor:snow': 400,
-  'hairColor:gold': 600, 'hairColor:lava': 800, 'hairColor:galaxy': 1200,
-  'shoes:orange': 200, 'shoes:purple': 200, 'shoes:pink': 250, 'shoes:neon': 400, 'shoes:gold': 900,
-  'socks:yellow': 200, 'socks:red': 200, 'socks:purple': 200, 'socks:lime': 300,
+  ...each('body', ['rpg_warrior', 'rpg_archer', 'rpg_mage', 'rpg_rogue', 'rpg_cleric', 'rpg_fighter', 'rpg_bard'], PRICE.outfit),
+  ...each('hairColor', ['mint', 'sky', 'snow', 'gold', 'lava', 'galaxy'], PRICE.small),
+  ...each('shoes', ['orange', 'purple', 'pink', 'neon', 'gold'], PRICE.hat),
+  ...each('socks', ['yellow', 'red', 'purple', 'lime'], PRICE.small),
+  ...each('hat', ['crown', 'tiara', 'chada', 'ratklao', 'kanzashi', 'turban', 'veil', 'mongkol', 'knight', 'kabuto', 'viking',
+    'roman', 'chinese', 'mongol', 'cap', 'capback', 'rpg_warrior', 'rpg_mage', 'rpg_archer', 'rpg_rogue', 'rpg_cleric',
+    'rpg_fighter', 'rpg_bard'], PRICE.hat),
+  ...each('face', ['round', 'sun', 'star', 'heart', 'patch'], PRICE.small),
 };
 
 // Shown greyed out as "coming soon" (no art yet): [emoji, name, price]
@@ -26,4 +32,4 @@ export const priceOf = (key, id) => SHOP_PRICES[itemKey(key, id)] || 0;
 export const ownsLook = (owned, key, id) => !SHOP_PRICES[itemKey(key, id)] || !!owned?.includes(itemKey(key, id));
 // The character keys that are wearing something not bought yet.
 export const unownedKeys = (owned, cfg) =>
-  ['body', 'hair', 'hairColor', 'skin', 'socks', 'shoes'].filter(k => cfg && !ownsLook(owned, k, cfg[k]));
+  ['body', 'hat', 'face', 'hair', 'hairColor', 'skin', 'socks', 'shoes'].filter(k => cfg && !ownsLook(owned, k, cfg[k]));

@@ -28,7 +28,10 @@ import { CountdownScreen, LobbyScreen, MPSetupScreen } from './race/Setup';
 import { BattleRoyaleResults, HostDashboard, SpectatorView } from './race/Host';
 import { ResultsScreen } from './screens/ResultsScreen';
 import { PERF_ON, PerfMeter, perf } from './ui/PerfMeter';
-import { FINGERS_ID, GuideLayer, HelpButton, TOUR_ID, TourLayer, guideInit, isSeen, showTip, startFingers, startTour } from './ui/Guide';
+import { FINGERS_ID, GuideLayer, HelpButton, TOUR_ID, TourLayer, guideInit, isSeen, registerPatch, showPatch, showTip, skipPatch, startFingers, startTour,
+  useGuideStore } from './ui/Guide';
+import { PatchLayer } from './ui/PatchNotes';
+import { PATCH } from './data/patchNotes';
 import { FingerLayer } from './ui/FingerIntro';
 import { music, setRage, sfx, hasBossTheme } from './ui/sound';
 import { SoundButton } from './ui/SoundButton';
@@ -44,6 +47,7 @@ const { useCallback, useEffect, useMemo, useRef, useState } = React;
 // Dress-up shop switch (src/edition.js): 'demo' = stand-in wallet on this device, for local testing only
 // The shop needs a backend with a wallet (school: Apps Script Shop.gs). The public edition has none yet → no shop there.
 const SHOP_DEMO = EDITION.shop === 'demo', SHOP_ON = SHOP_DEMO || (!!EDITION.shop && !!backend.getWallet);
+registerPatch(SHOP_ON ? PATCH.id : '');   // this update is about the shop: editions without it have no "มีอะไรใหม่"
 
 export function ThaiTypingApp() {
   if (PERF_ON) perf.renders++;
@@ -246,7 +250,13 @@ export function ThaiTypingApp() {
   useEffect(() => { if (screen==='mp-lobby') showTip(roomType==='royale'?'lobby-br':'lobby-1v1'); },[screen, roomType]);
   useEffect(() => { if (penaltySecs>0) showTip('spam'); },[penaltySecs]);
   // Home tour: first time on the home screen (seen list = same "Tips" sheet, id tour-home).
-  useEffect(() => { if (screen==='lessons' && !roomCode && !isSeen(TOUR_ID)) startTour(); },[screen, roomCode, googleUser]);
+  // Update notice ("มีอะไรใหม่"): once after sign-in on the home screen. New players on the tour skip it (all of it is new to them).
+  useEffect(() => {
+    if (screen!=='lessons' || roomCode) return;
+    if (!isSeen(TOUR_ID)) { startTour(); skipPatch(); }
+    else if (SHOP_ON && !isSeen(PATCH.id)) showPatch();
+  },[screen, roomCode, googleUser, studentName]);
+  const guideState = useGuideStore();
   // Sound tip: once, on the home screen (waits until the tour is finished)
   useEffect(() => { if (screen==='lessons' && !roomCode) showTip('sound'); },[screen, roomCode, googleUser]);
   // ── Sound & music (src/ui/sound.js; songs in src/data/music.js) ──
@@ -699,6 +709,7 @@ export function ThaiTypingApp() {
       const stars = lessonStars(wpm, acc, target);
       setHwResult({ stars, minStars: h.minStars, passed: stars >= h.minStars, late: Date.now() > h.dueEndsAt,
         wpm: Math.round(wpm * 10) / 10, target, net, accuracy: acc });
+      if (SHOP_DEMO) setLoot(demoWallet.homework({ hwId: h.hwId, stars, passed: stars >= h.minStars }));
     }
     if (!hsDone.current && !testRef.current && !hwRef.current && !rcRef.current && lesson && exercise) {
       hsDone.current = true;
@@ -757,6 +768,7 @@ export function ThaiTypingApp() {
         .then(d => {
           setSaveStatus('saved');
           setHwResult(r => r ? { ...r, stars:d.stars, passed:d.passed, late:d.late } : r);
+          if (SHOP_ON && d?.gems) setLoot(d.gems);   // homework pays gems (Homework.gs → Shop.gs)
           if (d.homework) { setHomework(d.homework); hwLoadedAt.current = Date.now(); }
         })
         .catch(err => { setSaveStatus('error'); setSaveError(backend.describeError(err)); });
@@ -1560,6 +1572,7 @@ export function ThaiTypingApp() {
       {PERF_ON && <PerfMeter/>}
       {penaltySecs>0 && <PenaltyScreen countdown={penaltySecs}/>}
       <GuideLayer paused={guidePaused}/>
+      <PatchLayer paused={guidePaused} onShop={wallet ? () => setScreen('character') : null}/>
       <TourLayer active={screen==='lessons'}/>
       <FingerLayer/>
       {timeUp && <TimeUpOverlay/>}
@@ -1588,7 +1601,9 @@ export function ThaiTypingApp() {
         <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
           {wallet && <WalletPill gems={wallet.gems} bumpKey={walletBump} onClick={()=>!roomCode&&!raceRunning&&setScreen('character')}/>}
           <SoundButton/>
-          <HelpButton page={helpPage} disabled={raceRunning}/>
+          <HelpButton page={helpPage} disabled={raceRunning} feedback={helpPage!=='home' || !backend.sendFeedback ? undefined
+            : studentName ? (kind, text) => backend.sendFeedback({ classCode, studentName, kind, text, page: screen,
+                screen: window.innerWidth + 'x' + window.innerHeight }) : null}/>
           {screen!=='lessons'&&screen!=='spam'&&(
             <PxButton onClick={()=>roomCode?requestLeave():setScreen('lessons')} style={{minHeight:'var(--hb)',fontSize:14}}>← หน้าหลัก</PxButton>
           )}
@@ -1641,7 +1656,7 @@ export function ThaiTypingApp() {
           <CharKit.CreatorScreen initial={character} signedIn={!!studentName}
             onSave={saveCharacter} onBack={()=>setScreen('lessons')}/>
         ))}
-        {screen==='lessons' && gemNotices.length>0 && (
+        {screen==='lessons' && gemNotices.length>0 && !guideState.patch && (
           <GemNotices notices={gemNotices} onDone={()=>{ setGemNotices(n=>n.slice(1)); setWalletBump(n=>n+1); }}/>
         )}
         {screen==='lessons' && (

@@ -35,6 +35,7 @@ import { PATCH } from './data/patchNotes';
 import { FingerLayer } from './ui/FingerIntro';
 import { music, setRage, sfx, hasBossTheme } from './ui/sound';
 import { SoundButton } from './ui/SoundButton';
+import { XMAS, XmasImg, XmasLights } from './ui/xmas';
 import { ShopScreen } from './screens/ShopScreen';
 import { GemNotices, WalletPill } from './ui/gems';
 import { demoWallet } from './engine/gems';
@@ -1567,7 +1568,7 @@ export function ThaiTypingApp() {
       display:'flex',flexDirection:'column',alignItems:'center',justifyContent:soloTyping?'center':'flex-start',
       padding:'var(--fp)',gap:'var(--fg)',color:'var(--c-t1)'}}>
       {/* Pixel scene behind every screen (dimmer while typing so the text stands out) */}
-      <div style={{position:'fixed',inset:0,zIndex:0}}><Scene dim={screen==='practice'?0.25:screen==='lessons'?0.08:0.18}/></div>
+      <div style={{position:'fixed',inset:0,zIndex:0}}><Scene anchor={screen==='lessons'?'.xm-anchor':undefined} dim={screen==='practice'?0.25:screen==='lessons'?0.08:0.18}/></div>
 
       {PERF_ON && <PerfMeter/>}
       {penaltySecs>0 && <PenaltyScreen countdown={penaltySecs}/>}
@@ -1590,10 +1591,16 @@ export function ThaiTypingApp() {
 
       {/* Header: small logo + navigation, on a wooden bar (hidden in solo typing — the HUD has its own back button) */}
       {!soloTyping && (
-      <div className="px-wood" style={{width:'100%',maxWidth:1120,display:'flex',justifyContent:'space-between',alignItems:'center',
+      <div className={'px-wood'+(XMAS?' xm-cap':'')} style={{width:'100%',maxWidth:1120,display:'flex',justifyContent:'space-between',alignItems:'center',
         gap:10,flexWrap:'wrap',padding:'0 4px',position:'relative',zIndex:1,flex:'none'}}>
+        {/* Snow festival: garland on top, string lights along the bottom, stockings hanging off both ends */}
+        <XmasImg name="garland" style={{left:'50%',top:-18,marginLeft:-48}}/>
+        <XmasLights/>
+        <XmasImg name="stocking" className="xm-sock" style={{left:-30}}/>
+        <XmasImg name="stocking" className="xm-sock" style={{right:-30,filter:'hue-rotate(110deg) saturate(.8)',animationDelay:'-1.4s'}}/>
         <button onClick={()=>!roomCode&&setScreen('lessons')} aria-label="หน้าหลัก"
-          style={{background:'none',border:0,padding:0,cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'flex-start'}}>
+          style={{background:'none',border:0,padding:0,cursor:'pointer',display:'flex',flexDirection:XMAS?'row':'column',alignItems:XMAS?'center':'flex-start',gap:6}}>
+          {XMAS && <XmasImg name="wreath" className="" style={{width:40,height:40,imageRendering:'pixelated',flex:'none'}}/>}
           <span className="px-logo" style={{fontFamily:"'Kanit',sans-serif",fontStyle:'italic',fontWeight:800,fontSize:26,lineHeight:1.2,
             filter:'drop-shadow(2px 0 0 #3B2416) drop-shadow(-2px 0 0 #3B2416) drop-shadow(0 2px 0 #3B2416) drop-shadow(0 -2px 0 #3B2416) drop-shadow(3px 3px 0 #3B2416)'}}>
             คีย์บอร์ดเควส</span>

@@ -56,6 +56,21 @@
 @keyframes px-drift{from{transform:translateX(0)}to{transform:translateX(-90px)}}
 /* light mode (src/ui/lite.js): the clouds stand still — on the school's remote desktops a drifting full-screen layer means the whole screen is sent again every frame */
 html.lite .scene>.l-cl{animation:none}
+/* Snow festival (src/data/season.js — html.xmas): one snowy picture, snow caps on the main frames, string lights, PixelLab decorations */
+.scene>.l-xmas{background-image:url(../xmas/bg.webp);background-position:center bottom}
+.xm-cap{position:relative}
+html.xmas .xm-cap::before{content:'';position:absolute;left:6px;right:6px;top:-8px;height:14px;background:url(../xmas/snowcap.png) repeat-x;
+  background-size:auto 14px;image-rendering:pixelated;pointer-events:none;z-index:2}
+.xm-lights{position:absolute;left:10px;right:10px;bottom:-9px;height:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:2}
+.xm-lights i{width:7px;height:9px;border:2px solid #3B2416;border-radius:2px 2px 5px 5px;animation:xm-bulb 1.6s steps(1) infinite}
+.xm-lights i:nth-child(4n+1){background:#FF5A4E;--g:#FF5A4E} .xm-lights i:nth-child(4n+2){background:#FFC23D;--g:#FFC23D;animation-delay:-.4s}
+.xm-lights i:nth-child(4n+3){background:#4ADE80;--g:#4ADE80;animation-delay:-.8s} .xm-lights i:nth-child(4n){background:#60A5FA;--g:#60A5FA;animation-delay:-1.2s}
+@keyframes xm-bulb{0%{box-shadow:0 0 7px 2px var(--g)}50%{box-shadow:none;filter:brightness(.6)}}
+html.lite .xm-lights i{animation:none}
+.xm-deco{position:absolute;image-rendering:pixelated;pointer-events:none;z-index:3}
+.xm-sock{position:absolute;top:calc(100% + 2px);width:40px;image-rendering:pixelated;pointer-events:none;z-index:3;transform-origin:50% 0;animation:xm-sway 3s ease-in-out infinite}
+@keyframes xm-sway{50%{transform:rotate(6deg)}}
+html.lite .xm-sock{animation:none}
 .px-logo{background:linear-gradient(180deg,#FFF3B0 0%,#FFC23D 48%,#E8742A 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(3px 0 0 #3B2416) drop-shadow(-3px 0 0 #3B2416) drop-shadow(0 3px 0 #3B2416) drop-shadow(0 -3px 0 #3B2416) drop-shadow(5px 6px 0 #3B2416)}
 .px-blink{animation:px-blink 1.2s steps(2) infinite}

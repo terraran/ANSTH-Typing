@@ -7,6 +7,7 @@ import { SoundButton } from '../ui/SoundButton';
 import { useLite } from '../ui/lite';
 import { CardConfirm, CodeBox, checkCode } from './CodeEntry';
 import { IdLoginPanel } from './IdLogin';
+import { XMAS, XMAS_DIR } from '../data/season';
 
 const { useEffect, useRef, useState } = React;
 
@@ -119,8 +120,9 @@ const START_WORD = [...'เริ่ม'];
 // Shown as whole syllables (a vowel mark never sits alone); a part turns green once all its letters are typed.
 const START_PARTS = [['เ', 1], ['ริ่', 4], ['ม', 5]];
 // Game logo (คีย์บอร์ดเควส · KEYBOARD QUEST), transparent PNG, 1885×593 → aspect ≈ 3.18
-const LOGO = 'assets/ui/logo.png';
-const LOGO_RATIO = 3.18;
+// Snow festival: the Christmas logo (snow, Santa hat, snowman — 1400×560 → 2.5)
+const LOGO = XMAS ? XMAS_DIR + 'logo.webp' : 'assets/ui/logo.png';
+const LOGO_RATIO = XMAS ? 2.5 : 3.18;
 
 // Public edition: students sign in with the code on their teacher's card (backend/public.js).
 const CODES = !!backend.lookupCode;

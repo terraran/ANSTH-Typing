@@ -5,6 +5,7 @@ import { emptyProgress, lessonAnyOpen, lessonComplete, stageDone, stageOpen, sta
 import { ROOM_CODE_LEN, normalizeRoomCode } from '../firebase';
 import { INK, PX_FONT, PxButton, PxPanel, Sprite, TH_FONT, useShortScreen } from '../ui/pixel';
 import { TipTrigger } from '../ui/Guide';
+import { XMAS, XmasImg } from '../ui/xmas';
 
 const { useEffect, useRef, useState } = React;
 
@@ -132,7 +133,8 @@ export function LessonScreen({ studentName, classCode, onSelect, onOpenSetup, on
         </button>
         <div data-tour="char-info" style={{ display:'flex', flexDirection:'column', gap:6, minWidth:0, flex:'0 1 300px', alignSelf:'center' }}>
           {/* Name plate: wood 9-slice like the header bar, so the name reads on any part of the scene */}
-          <div className="px-wood" style={{ display:'flex', flexDirection:'column', minWidth:0, maxWidth:'100%', alignSelf:'flex-start', padding:'0 6px', color:'#FFF6D8' }}>
+          <div className={'px-wood xm-anchor'+(XMAS?' xm-cap':'')} style={{ display:'flex', flexDirection:'column', minWidth:0, maxWidth:'100%', alignSelf:'flex-start', padding:'0 6px', color:'#FFF6D8' }}>
+            <XmasImg name="holly" style={{ left:-24, top:-26 }}/>
             <div style={{ display:'flex', alignItems:'center', gap:10, minWidth:0 }}>
               <span style={{ fontSize:short?20:26, fontWeight:700, lineHeight:1.3, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis',
                 textShadow:'2px 2px 0 #3B2416', minWidth:0 }} title={studentName || 'ผู้เล่นทดลอง'}>{studentName || 'ผู้เล่นทดลอง'}</span>
@@ -150,7 +152,8 @@ export function LessonScreen({ studentName, classCode, onSelect, onOpenSetup, on
           </div>
         </div>
           {/* Stage strip */}
-          <div data-tour="stages" className="px-wood" style={{ padding:'0 4px', flex:'1 1 520px', minWidth:0, alignSelf:'center' }}>
+          <div data-tour="stages" className={'px-wood'+(XMAS?' xm-cap':'')} style={{ padding:'0 4px', flex:'1 1 520px', minWidth:0, alignSelf:'center' }}>
+            <XmasImg name="holly" flip style={{ right:-22, top:-26 }}/>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(9, minmax(0, 1fr))', gap:4 }}>
               {CHAPTERS.map((c,i)=>{
                 const open=stageOpen(progress,c.id), done=stageDone(progress,c.id), sel=i===chIdx;

@@ -7,10 +7,13 @@
 import { GUIDE_NAME, HELP, TIPS, TOUR } from '../data/guide';
 import { INK, PX_FONT, PxButton, TH_FONT } from './pixel';
 import { sfx, speak } from './sound';
+import { XMAS } from '../data/season';
 
 const { useEffect, useLayoutEffect, useRef, useState } = React;
 
-const IMG = { idle: 'assets/guide/teacher_idle.png', talk: 'assets/guide/teacher_talk.png', blink: 'assets/guide/teacher_blink.png' };
+// Snow festival: Mr.AT in a Santa suit (same face; talk/blink frames take the mouth/eyes of the usual ones)
+const GUIDE_LOOK = XMAS ? 'santa' : 'teacher';
+const IMG = { idle: `assets/guide/${GUIDE_LOOK}_idle.png`, talk: `assets/guide/${GUIDE_LOOK}_talk.png`, blink: `assets/guide/${GUIDE_LOOK}_blink.png` };
 const CREAM = '#FFF6DE';
 const CLOSE_DELAY_MS = 1500;   // a tip's button works only after this long (no Enter-mashing past it)
 const TOUR_DELAY_MS  = 900;    // same for each tour step

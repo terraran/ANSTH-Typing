@@ -1,5 +1,7 @@
 // Pixel-art UI building blocks (styles in assets/ui/pixel.css).
 // Panels and buttons are 9-slice images, so they stretch to any size with crisp edges.
+import { XMAS } from '../data/season';
+import { useLite } from './lite';
 const { useEffect, useRef, useState } = React;
 
 export const PX_FONT = "'Press Start 2P', monospace";
@@ -60,17 +62,83 @@ function useSceneStage() {
 
 // Full-screen background. Stage 1: sky, drifting clouds, fields, front grass; stages 2–9: one
 // picture each (assets/bg/scene-N.png). `plain` keeps the meadow whatever was played (title, login).
-export function Scene({ dim = 0, plain = false, children }) {
+// Snow festival (src/data/season.js): one snowy picture on every screen + falling snow.
+// `anchor` = a CSS selector (home: the name plate): the picture slides a little so the
+// Christmas tree's star hides behind that frame instead of poking out between the frames.
+export function Scene({ dim = 0, plain = false, anchor, children }) {
   const played = useSceneStage(), stage = plain ? 1 : played;
+  const xmasRef = useRef(null);
+  useEffect(() => {
+    if (!XMAS) return;
+    let raf = 0;
+    const place = () => {
+      const el = xmasRef.current; if (!el) return;
+      el.style.backgroundSize = ''; el.style.backgroundPosition = '';
+      const m = anchor && document.querySelector(anchor);
+      if (!m) return;
+      // a small nudge only (at most 20% bigger than "cover"): the star goes behind the middle of that frame
+      const r = m.getBoundingClientRect(), W = innerWidth, H = innerHeight, tx = r.left + r.width * .35, ty = r.top + r.height / 2;
+      const s0 = Math.max(W / XBG.w, H / XBG.h);
+      for (let s = s0; s < s0 * 1.2; s *= 1.02) {
+        const ox = Math.min(0, Math.max(W - XBG.w * s, tx - XBG.star[0] * s)), oy = Math.min(0, Math.max(H - XBG.h * s, ty - XBG.star[1] * s));
+        if (Math.abs(ox + XBG.star[0] * s - tx) < r.width * .3 && Math.abs(oy + XBG.star[1] * s - ty) < r.height * .25) {
+          el.style.backgroundSize = `${XBG.w * s}px auto`; el.style.backgroundPosition = `${ox}px ${oy}px`; return;
+        }
+      }
+    };
+    const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
+    later(); const t = setTimeout(later, 400);       // again once the screen has laid out
+    addEventListener('resize', later);
+    return () => { cancelAnimationFrame(raf); clearTimeout(t); removeEventListener('resize', later); };
+  }, [anchor]);
   return (
     <div className="scene">
-      {stage > 1
+      {XMAS
+        ? <><div ref={xmasRef} className="lay l-xmas"/><Snow/></>
+        : stage > 1
         ? <div className="lay" style={{ backgroundImage: `url(assets/bg/scene-${stage}.png)` }}/>
         : <><div className="lay l-sky"/><div className="lay l-cl"/><div className="lay l-fi"/><div className="lay l-fr"/></>}
       {children}
       {dim > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(10,30,40,${dim})` }}/>}
     </div>
   );
+}
+
+// Snow festival picture: size + where the tree's star is (px in assets/xmas/bg.webp).
+const XBG = { w: 1672, h: 941, star: [362, 250] };
+
+// Falling snow behind the panels (inside the scene). Light mode: none — on the school's remote desktops
+// anything moving over the whole screen makes it send the whole screen again.
+function Snow() {
+  const ref = useRef(null);
+  const { lite } = useLite();
+  useEffect(() => {
+    const cv = ref.current; if (!cv || lite) return;
+    const g = cv.getContext('2d');
+    let flakes = [], raf = 0, last = performance.now();
+    const size = () => {
+      cv.width = cv.clientWidth; cv.height = cv.clientHeight;
+      const n = Math.round(cv.width * cv.height / 9000);
+      flakes = Array.from({ length: Math.min(160, n) }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height,
+        s: [2, 3, 3, 4][Math.random() * 4 | 0], v: 18 + Math.random() * 30, ph: Math.random() * 6 }));
+    };
+    size(); addEventListener('resize', size);
+    const tick = (t) => {
+      raf = requestAnimationFrame(tick);
+      const dt = Math.min(0.1, (t - last) / 1000); last = t;
+      g.clearRect(0, 0, cv.width, cv.height);
+      for (const f of flakes) {
+        f.y += f.v * f.s / 3 * dt; f.x += Math.sin(t / 900 + f.ph) * 12 * dt;
+        if (f.y > cv.height) { f.y = -4; f.x = Math.random() * cv.width; }
+        g.fillStyle = f.s > 3 ? '#FFFFFF' : 'rgba(255,255,255,.85)';
+        g.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); removeEventListener('resize', size); };
+  }, [lite]);
+  if (lite) return null;
+  return <canvas ref={ref} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}/>;
 }
 
 // Characters running across the bottom of the screen, one after another.

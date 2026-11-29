@@ -9,7 +9,7 @@
   const h = React.createElement;
   const { useState, useEffect, useRef } = React;
   const BASE = 'assets/char/';
-  const VER = '8';               // bump after replacing any asset file (cache-busting)
+  const VER = '9';               // bump after replacing any asset file (cache-busting)
   const TF = "'Noto Sans Thai Looped','Sarabun','Noto Sans Thai',sans-serif";
 
   // ── Choices ─────────────────────────────────────────────────
@@ -134,6 +134,7 @@
   // whole head), baked from .claude/mock/hats.html. Glasses are drawn here pixel by pixel (FACE_ART).
   const HATS = [
     { id: 'none', name: 'ไม่ใส่' },
+    { id: 'santa', name: 'หมวกซานต้า' },   // free for everyone (snow festival, Dec 2026): no `shop` flag
     { id: 'crown', name: 'มงกุฎ', shop: true }, { id: 'tiara', name: 'มงกุฎเจ้าหญิง', shop: true },
     { id: 'chada', name: 'ชฎา', shop: true }, { id: 'ratklao', name: 'รัดเกล้า', shop: true },
     { id: 'kanzashi', name: 'ปิ่นดอกไม้', shop: true }, { id: 'turban', name: 'ผ้าโพกหัว', shop: true },

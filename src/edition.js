@@ -16,6 +16,9 @@ const SCHOOL = {
   // 'demo' = shop with a stand-in wallet on this device (local testing only — never put on the site)
   shop: true,
   outfits: 'school',   // character outfits: 'school' = school uniforms + polos, 'public' = government-school uniforms + polos
+  // Snow festival look (src/data/season.js): 'auto' = 1 Dec – 2 Jan · true / false = always on / off.
+  // The public edition stays off unless its edition.json says otherwise (teacher, 30 Nov 2026).
+  xmas: overrides.backend === 'public' ? false : 'auto',
   // Wording that differs
   text: {
     pickerTitle: 'เข้าเล่นด้วยบัญชีโรงเรียน',

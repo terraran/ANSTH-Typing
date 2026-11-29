@@ -1,0 +1,21 @@
+// Snow festival ❄️ (school edition) — 1 Dec – 2 Jan: snowy title + home, falling snow, Mr.AT in a Santa suit.
+// Mock: .claude/mock/xmas.html · art: assets/xmas/ (+ assets/guide/santa_*.png).
+// On/off: EDITION.xmas = 'auto' (by date) | true | false — edition.json can set it (the public edition is off for now).
+// The link can force it for testing: ?xmas=1 (on) / ?xmas=0 (off).
+import { EDITION } from '../edition';
+
+export const XMAS_DIR = 'assets/xmas/';
+
+export const XMAS = (() => {
+  try {
+    const v = new URLSearchParams(location.search).get('xmas');
+    if (v === '1') return true;
+    if (v === '0') return false;
+  } catch {}
+  if (EDITION.xmas === true) return true;
+  if (EDITION.xmas !== 'auto') return false;
+  const d = new Date(), m = d.getMonth();
+  return m === 11 || (m === 0 && d.getDate() <= 2);
+})();
+
+if (XMAS && typeof document !== 'undefined') document.documentElement.classList.add('xmas');

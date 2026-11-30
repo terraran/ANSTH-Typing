@@ -15,10 +15,11 @@ export const PATCH = {
   // characters running across the banner
   runners: [
     { body: 'girl', hair: 'f02_ponytail', hairColor: 'blonde', hat: 'santa', face: 'heart' },
-    { body: 'boy', hair: 'm01_neat', hat: 'knight', face: 'sun' },
+    { body: 'rpg_knight_boy', hair: 'm01_neat', hat: 'knight', face: 'sun' },
     { body: 'rpg_mage_boy', hair: 'm04_curly', hat: 'rpg_mage', face: 'round' },
     { body: 'girl', hair: 'f03_pigtails', hairColor: 'pink', hat: 'cap', hatColor: 'blue', face: 'star' },
     { body: 'boy', hair: 'm02_spiky', hat: 'santa' },
+    { body: 'rpg_samurai_girl', hair: 'f04_bun', hat: 'kabuto' },
     { body: 'rpg_bard_girl', hair: 'f01_bob', hat: 'rpg_bard', face: 'patch' },
   ],
   // look = a head icon wearing it · emoji otherwise · prices = the little price tags (wide row)
@@ -27,6 +28,7 @@ export const PATCH = {
     { emoji: '🎁', text: '**ปฏิทินของขวัญ** เล่นจบ 1 บท เปิดกล่องรับเพชรได้ทุกวัน' },
     { look: { hat: 'santa' }, text: '**หมวกซานต้า แจกฟรีทุกคน!** ใส่ได้ที่หน้าแต่งตัว' },
     { look: { hat: 'crown' }, text: '**หมวกใหม่ 21 แบบ** และ**แว่นตา 5 แบบ** ใส่คู่กันได้' },
+    { look: { body: 'rpg_samurai_boy', hat: 'kabuto' }, text: '**ชุดนักรบใหม่ 5 ชุด!** นักรบไทยโบราณ อัศวิน ซามูไร ไวกิ้ง นักรบจีน ใส่คู่หมวกได้' },
     { emoji: '📒', text: '**การบ้านได้เพชร** สูงสุด 250 · **บอก Mr.AT** ได้ที่ปุ่ม **?**' },
     { emoji: '💎', text: '**ราคาใหม่ทั้งร้าน**', prices: [['แว่น สีผม ถุงเท้า', '200'], ['หมวก รองเท้า', '500'], ['ชุด', '1,500']] },
   ],

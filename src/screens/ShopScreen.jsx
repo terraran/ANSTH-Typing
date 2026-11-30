@@ -19,7 +19,8 @@ const THUMB = () => {
   return { body: [FULL, 1.25], hat: [HEAD, 2], face: [{ x: 22, y: 12, w: 26, h: 18 }, 2.6], beard: [{ x: 20, y: 10, w: 30, h: 26 }, 2.2], hair: [HEAD, 2], hairColor: [HEAD, 2], skin: [HEAD, 2],
     socks: [{ x: 14, y: 40, w: 36, h: 22 }, 2.2], shoes: [{ x: 14, y: 44, w: 36, h: 18 }, 2.4] };
 };
-const RPG_ICON = { warrior: '⚔️', mage: '🔮', archer: '🏹', rogue: '🗡️', cleric: '✨', fighter: '🥋', bard: '🎻' };
+const RPG_ICON = { warrior: '⚔️', mage: '🔮', archer: '🏹', rogue: '🗡️', cleric: '✨', fighter: '🥋', bard: '🎻',
+  thaiwar: '🐘', knight: '🛡️', samurai: '⛩️', viking: '🪓', chinese: '🐉' };
 const nameOf = (k, id) => { const o = CharKit.OPTIONS[k].find(o => o.id === id); return o ? (o.outfit ? RPG_ICON[o.outfit] + ' ' : '') + o.name : id; };
 
 export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack }) {

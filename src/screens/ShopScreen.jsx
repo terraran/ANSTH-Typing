@@ -13,7 +13,7 @@ const h = React.createElement;
 const CATS = [
   { k: 'body', t: 'ชุด' }, { k: 'hat', t: 'หมวก' }, { k: 'face', t: 'แว่น' }, { k: 'beard', t: 'หนวด' }, { k: 'hair', t: 'ทรงผม' }, { k: 'hairColor', t: 'สีผม' },
   { k: 'skin', t: 'สีผิว' }, { k: 'socks', t: 'ถุงเท้า' }, { k: 'shoes', t: 'รองเท้า' },
-].filter(c => c.k !== 'beard' || XMAS || Object.keys(SHOP_REWARDS).length);
+];
 const THUMB = () => {
   const { FULL, HEAD } = CharKit.CROP;
   return { body: [FULL, 1.25], hat: [HEAD, 2], face: [{ x: 22, y: 12, w: 26, h: 18 }, 2.6], beard: [{ x: 20, y: 10, w: 30, h: 26 }, 2.2], hair: [HEAD, 2], hairColor: [HEAD, 2], skin: [HEAD, 2],

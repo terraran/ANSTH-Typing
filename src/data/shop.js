@@ -1,3 +1,4 @@
+import { EVENT_END, now } from './xmasEvent';
 // Dress-up shop: what is for sale and for how many gems 💎.
 // The looks themselves are in char.js (options marked shop: true). Prices must match SHOP_PRICES in
 // Apps Script Shop.gs — the server is the one that takes the gems.
@@ -19,11 +20,12 @@ export const SHOP_PRICES = {
   ...each('face', ['round', 'sun', 'star', 'heart', 'patch'], PRICE.small),
 };
 
-// Snow festival rewards: won in the reindeer race (src/data/xmasEvent.js), never sold. Item → how to get it.
+// Snow festival rewards: won in the reindeer race (src/data/xmasEvent.js). Item → how to get it.
 // The server (Apps Script Shop.gs / Event.gs) puts them in the owned list.
-export const SHOP_REWARDS = {
-  'beard:santa': 'ชนะเรนเดียร์น้อย',
-};
+// After the festival the Santa beard is sold for 200 (teacher, 30 Nov 2026 — same rule in Shop.gs).
+const AFTER_XMAS = now() >= EVENT_END;
+export const SHOP_REWARDS = AFTER_XMAS ? {} : { 'beard:santa': 'ชนะเรนเดียร์น้อย' };
+if (AFTER_XMAS) SHOP_PRICES['beard:santa'] = PRICE.small;
 
 // Shown greyed out as "coming soon" (no art yet): [emoji, name, price]
 export const SHOP_SOON = {};

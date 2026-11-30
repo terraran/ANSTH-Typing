@@ -7,10 +7,42 @@ const { useState } = React;
 
 // MULTIPLAYER SETUP — game lobby style
 
-export function MPSetupScreen({ mode, onSelect, onBack, busy }) {
+// Teacher room (Battle Royale, teacherKey = the shop is on): the teacher's secret word (Apps Script RACE_KEY).
+// Empty = an ordinary room. A wrong word makes no room (the screen says so). Mock: .claude/mock/race-key.html
+const KEY_ERRORS = { WRONG_KEY: '❌ รหัสไม่ถูกต้อง', KEY_BUSY: '⏳ ใส่รหัสผิดหลายครั้ง — รอ 10 นาทีแล้วลองใหม่',
+  NO_KEY: '❌ ยังไม่ได้ตั้งรหัสครูในระบบ' };
+function TeacherKey({ value, onChange, error }) {
+  const typed = !!value.trim();
+  const tone = error ? ['#FEF2F2', '#DC2626', '#B91C1C'] : typed ? ['#E3F2FD', '#1E88E5', '#1565C0'] : ['var(--c-surf)', '#8C6E4E', 'var(--c-t1)'];
+  return (
+    <div style={{display:'flex',alignItems:'center',gap:10,background:tone[0],border:'3px solid #3B2416',padding:'8px 12px',
+      marginBottom:10,boxShadow:`inset 6px 0 0 ${tone[1]}`}}>
+      <label htmlFor="teacher-key" style={{fontWeight:800,fontSize:14,whiteSpace:'nowrap',color:'var(--c-t1)'}}>🔑 รหัสครู
+        <small style={{display:'block',fontWeight:600,fontSize:10,color:'var(--c-t3)'}}>ไม่บังคับ</small></label>
+      <input id="teacher-key" type="password" autoComplete="off" value={value} maxLength={40} placeholder="—"
+        onChange={e=>onChange(e.target.value)}
+        style={{width:150,fontFamily:"'Press Start 2P', monospace",fontSize:16,letterSpacing:3,padding:'6px 8px',
+          border:'3px solid #3B2416',background:'var(--c-input-bg)',color:'var(--c-t1)'}}/>
+      <div style={{flex:1,fontSize:12,lineHeight:1.45,color:'var(--c-t2)'}}>
+        {error ? <><b style={{color:tone[2]}}>{KEY_ERRORS[error] || '❌ ตรวจรหัสไม่ได้ ลองใหม่อีกครั้ง'}</b> · ลบออกถ้าจะสร้างห้องธรรมดา</>
+          : typed ? <><b style={{color:tone[2]}}>🔑 ห้องครู</b> · ทุกคนที่แข่งจบ 💎100 · อันดับ 1–3 💎300</>
+          : <><b style={{color:tone[2]}}>ห้องธรรมดา</b> · ถ้าเป็นครู ใส่รหัสลับเพื่อให้นักเรียนได้เพชรพิเศษ</>}
+      </div>
+    </div>
+  );
+}
+
+export function MPSetupScreen({ mode, onSelect, onBack, busy, teacherKey }) {
   const tf = "'Noto Sans Thai Looped','Sarabun','Noto Sans Thai',sans-serif";
   const isRoyale = mode==='royale';
   const [pickedLesson, setPickedLesson] = useState(null);
+  const [key, setKey] = useState(''), [keyErr, setKeyErr] = useState('');
+  const pick = async lives => {
+    if (busy) return;
+    setKeyErr('');
+    const err = await onSelect(pickedLesson, lives, teacherKey ? key.trim() : '');
+    if (typeof err === 'string' && err) setKeyErr(err);
+  };
 
   const MODE = isRoyale
     ? { label:'BATTLE ROYALE', icon:'🏆', from:'#92400E', to:'#D97706', hint:'เลือก Arena ที่จะแข่งขัน' }
@@ -19,7 +51,7 @@ export function MPSetupScreen({ mode, onSelect, onBack, busy }) {
   if (isRoyale && pickedLesson) {
     return (
       <div style={{fontFamily:tf}}>
-        <div className="px-wood" style={{padding:'4px 8px',marginBottom:20,
+        <div className="px-wood" style={{padding:'4px 8px',marginBottom:teacherKey?12:20,
           position:'relative',textAlign:'center',color:'#F5E6BE'}}>
           <button onClick={()=>setPickedLesson(null)} className="px-btn"
             style={{position:'absolute',top:0,left:0,minHeight:40,padding:'0 4px',fontSize:14,fontFamily:tf}}>← กลับ</button>
@@ -29,12 +61,13 @@ export function MPSetupScreen({ mode, onSelect, onBack, busy }) {
           <div style={{fontSize:22,fontWeight:700,color:'#FFF6D8',fontFamily:tf}}>เลือกความยาก</div>
           <div style={{fontSize:12,color:'#E8CF95',marginTop:4}}>ยิ่งชีวิตน้อย ยิ่งท้าทาย</div>
         </div>
-        <div style={{display:'flex',flexDirection:'column',gap:10}}>
+        {teacherKey && <TeacherKey value={key} onChange={v=>{ setKey(v); setKeyErr(''); }} error={keyErr}/>}
+        <div style={{display:'flex',flexDirection:'column',gap:teacherKey?8:10}}>
           {BR_DIFFICULTIES.map(d=>(
-            <button key={d.lives} onClick={()=>!busy&&onSelect(pickedLesson,d.lives)}
+            <button key={d.lives} onClick={()=>pick(d.lives)}
               disabled={busy}
               style={{background:'var(--c-surf)',border:'3px solid #3B2416',boxShadow:`inset 6px 0 0 ${d.color}`,
-                padding:'14px 18px',cursor:busy?'not-allowed':'pointer',
+                padding:teacherKey?'9px 18px':'14px 18px',cursor:busy?'not-allowed':'pointer',
                 display:'flex',alignItems:'center',gap:14,textAlign:'left',
                 transition:'all .15s',opacity:busy?0.5:1}}
               onMouseEnter={e=>{if(!busy){e.currentTarget.style.background=d.bg;e.currentTarget.style.transform='translateY(-2px)';}}}
@@ -107,7 +140,7 @@ export function MPSetupScreen({ mode, onSelect, onBack, busy }) {
 
 // LOBBY SCREEN  (Phase 4)
 
-export function LobbyScreen({ roomCode, roomInfo, roomPlayers, isHost, roomType, myName, myCfg, onStart, onLeave, onStartSpectator }) {
+export function LobbyScreen({ roomCode, roomInfo, roomPlayers, isHost, roomType, myName, myCfg, onStart, onLeave, onStartSpectator, gems, teacherRoom }) {
   const tf = "'Noto Sans Thai Looped','Sarabun','Noto Sans Thai',sans-serif";
   const players = Object.entries(roomPlayers||{});
   const canStart = players.length >= 2;
@@ -128,6 +161,13 @@ export function LobbyScreen({ roomCode, roomInfo, roomPlayers, isHost, roomType,
             padding:'8px 16px',fontFamily:tf,fontSize:14,fontWeight:600,color:'var(--c-t4)'}}>
             📝 {roomInfo.exerciseTitle}
           </div>
+          {gems&&(roomType==='royale'&&teacherRoom
+            ? <div className="gem-teacher" style={{border:'3px solid #0D47A1',background:'linear-gradient(#64B5F6,#1E88E5)',
+                padding:'6px 14px',fontFamily:tf,fontSize:15,fontWeight:800,color:'#fff',textShadow:'0 2px 0 #0D47A1',lineHeight:1.3}}>
+                💎 ห้องครู · ได้เพชรพิเศษ!
+                <div style={{fontSize:12,fontWeight:700}}>แข่งจนจบ 💎100 · อันดับ 1–3 💎300</div></div>
+            : <div style={{background:'#E8D9B0',border:'3px solid #6A4A30',padding:'8px 14px',fontFamily:tf,fontSize:13,fontWeight:700,color:'var(--c-t1)'}}>
+                {roomType==='royale' ? '💎 อันดับ 1 ได้ 100 · แข่งจบได้ 50 (วันละ 3 รอบ)' : '💎 ชนะได้ 50 (กับเพื่อนคนเดิมวันละ 3 รอบ)'}</div>)}
           {roomType==='1v1'&&(
             <div style={{background:'var(--c-surf)',border:'3px solid #3B2416',
               padding:'8px 16px',fontFamily:tf,fontSize:14,color:'var(--c-t1)',fontWeight:700}}>

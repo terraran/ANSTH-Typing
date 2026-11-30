@@ -36,6 +36,15 @@ export async function apiIdLogin(studentId) {
   return r.json();
 }
 
+// Teacher room (Apps Script Shop.gs, no sign-in): the teacher's secret word → { ok } or { error } ·
+// is this room a teacher room? → { teacher }
+export async function apiPublic(action, params) {
+  if (!SCRIPT_URL) throw new Error('Apps Script endpoint is not configured');
+  const r = await fetch(SCRIPT_URL, { method: 'POST', body: new URLSearchParams({ action, ...params }), redirect: 'follow' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
 // Turns backend error codes into a message the student/teacher can act on.
 export function describeApiError(err) {
   const m=String(err?.message||'');

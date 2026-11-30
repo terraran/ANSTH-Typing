@@ -40,7 +40,7 @@ import { XmasCalendar, XmasEventScreen, XmasResult } from './screens/XmasEvent';
 import { OPPS, artUrl, demoEvent, demoEventWin, demoLessonDone, demoOpenGift, eventChars, eventLesson, oppCpm } from './data/xmasEvent';
 import { ShopScreen } from './screens/ShopScreen';
 import { GemNotices, WalletPill } from './ui/gems';
-import { demoWallet } from './engine/gems';
+import { demoRaceKey, demoRaceRoom, demoWallet } from './engine/gems';
 
 // BR anti-AFK: after the zone starts moving, no correct key for AFK_FIRST_MS → lose 1 life,
 // then 1 more every AFK_REPEAT_MS. Spam-penalty freezes and connection drops don't count.
@@ -94,6 +94,7 @@ export function ThaiTypingApp() {
   const [mpBusy,      setMpBusy]      = useState(false);
   const [raceStand,   setRaceStand]   = useState([]);
   const [mpSetupMode, setMpSetupMode] = useState(''); // '1v1'|'royale'
+  const [teacherRoom, setTeacherRoom] = useState(false); // Battle Royale made with the teacher's secret word (Shop.gs raceKey)
   // Leaving / dropping out / coming back (race presence)
   const [leaveAsk,    setLeaveAsk]    = useState(false);  // "are you sure?" while a race runs
   const [rejoinOffer, setRejoinOffer] = useState(null);   // {code,type,expiresAt} — dropped out, can return
@@ -1060,13 +1061,20 @@ export function ThaiTypingApp() {
   },[]);
 
   // Create a Battle Royale room (called from teacher panel link)
-  const handleCreateBR = useCallback(async (les, lives=3) => {
+  // key = the teacher's secret word (optional) → a teacher room: its races pay the teacher-room gems.
+  // Returns an error code for the setup screen (WRONG_KEY …) and makes no room when the key is wrong.
+  const handleCreateBR = useCallback(async (les, lives=3, key='') => {
     setMpBusy(true); setJoinError('');
     // Progressive BR text — combines multiple chapters for increasing difficulty
     const text = generateBRText(les, les.exercises?.[0]||{words:[]}, 600);
     try {
       await ensureFirebaseUser();
       const code = await makeFreeCode();
+      if (key) {
+        try { SHOP_DEMO ? demoRaceKey(code, key) : await backend.raceKey(code, key); }
+        catch (e) { setMpBusy(false); return String(e?.message||'') || 'ERROR'; }
+      }
+      setTeacherRoom(!!key);
       await fbCreate(code,{type:'royale',lessonId:les.id,
         exerciseTitle:les.thaiName,targetText:text,maxLives:lives,
         hostName:snRef.current||'ครู'});
@@ -1112,6 +1120,9 @@ export function ThaiTypingApp() {
       setRoomCode(roomId); rcRef.current=roomId;
       setRoomType(data.info.type); rtRef.current=data.info.type;
       setIsHost(false);
+      setTeacherRoom(false);
+      if (SHOP_ON && data.info.type==='royale') (SHOP_DEMO ? Promise.resolve(demoRaceRoom(roomId)) : backend.raceRoom?.(roomId))
+        ?.then(t => { if (rcRef.current===roomId) setTeacherRoom(!!t); });
       lessonIdRef.current = les?.id || Number(data.info.lessonId) || 1;
       setLesson(les); setTarget(data.info.targetText);
       try { fbArmLobby(roomId, false); } catch {}
@@ -1145,6 +1156,13 @@ export function ThaiTypingApp() {
   // Send this race to the Matches sheet (signed-in students only, once per race).
   const recordMatch = useCallback((m) => {
     const info=roomInfoRef.current, code=rcRef.current;
+    if (SHOP_DEMO && code && info?.raceStartsAt) {   // stand-in wallet: the gems only (nothing is saved)
+      const matchId=code+'-'+info.raceStartsAt;
+      if (matchSavedRef.current===matchId) return;
+      matchSavedRef.current=matchId;
+      if (m.note!=='left') setLoot(demoWallet.race({ type:info.type, room:code, ...m }));
+      return;
+    }
     if (!code || !info?.raceStartsAt || !snRef.current || !backend.enabled || !EDITION.saveMatch || !auth.idToken) return;
     const matchId=code+'-'+info.raceStartsAt;
     if (matchSavedRef.current===matchId) return;
@@ -1195,7 +1213,7 @@ export function ThaiTypingApp() {
     setRoomType(''); rtRef.current='';
     setIsHost(false); setRoomPlayers({}); setRoomInfo(null);
     setPressureSecs(0); setPenaltySecs(0); setLeaveAsk(false);
-    setBrOver(false); setBrFinal(null); setRivalDcSecs(0); setSpectatingPlayer(null); setIsHostSpectator(false);
+    setBrOver(false); setBrFinal(null); setTeacherRoom(false); setRivalDcSecs(0); setSpectatingPlayer(null); setIsHostSpectator(false);
     frozenRef.current=false; raceEndedRef.current=false;
     myRoomName.current='';
     setScreen('lessons');
@@ -1936,14 +1954,15 @@ export function ThaiTypingApp() {
           <MPSetupScreen
             mode={mpSetupMode} busy={mpBusy}
             onBack={()=>setScreen('lessons')}
-            onSelect={(les,lives)=>{
-              if(mpSetupMode==='1v1') handleCreate1v1(les);
-              else handleCreateBR(les,lives||3);
+            teacherKey={SHOP_ON && (SHOP_DEMO || !!backend.raceKey)}
+            onSelect={(les,lives,key)=>{
+              if(mpSetupMode==='1v1') return handleCreate1v1(les);
+              return handleCreateBR(les,lives||3,key);
             }}/>
         )}
         {screen==='mp-lobby'&&(
           <LobbyScreen
-            roomCode={roomCode} roomInfo={roomInfo} myCfg={myCfg}
+            roomCode={roomCode} roomInfo={roomInfo} myCfg={myCfg} gems={SHOP_ON} teacherRoom={teacherRoom}
             roomPlayers={roomPlayers} isHost={isHost}
             roomType={roomType} myName={myRoomName.current||studentName||'ผู้เล่น1'}
             onStart={handleStartRace} onLeave={handleLeaveRoom}

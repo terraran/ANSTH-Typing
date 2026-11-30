@@ -93,7 +93,8 @@ export function GemNotices({ notices, onDone }) {
       <div style={{ width: 'min(520px, 92vw)', display: 'flex', flexDirection: 'column' }}>
         <div className="px-head" style={{ minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFF6D8',
           fontWeight: 800, fontSize: 19, textShadow: '2px 2px 0 #2B4A3A', marginBottom: -6, position: 'relative' }}>
-          {n.kind === 'backpay' ? 'ร้านแต่งตัวเปิดแล้ว! 🛍️' : n.kind === 'refund' ? 'ร้านปรับราคาถูกลง! 🛍️' : 'รางวัลแบบทดสอบสัปดาห์ที่แล้ว 🏆'}</div>
+          {n.kind === 'backpay' ? 'ร้านแต่งตัวเปิดแล้ว! 🛍️' : n.kind === 'refund' ? 'ร้านปรับราคาถูกลง! 🛍️'
+            : n.kind === 'lessonBonus' ? 'โบนัสจบบท! 🎉' : 'รางวัลแบบทดสอบสัปดาห์ที่แล้ว 🏆'}</div>
         <div className="px-panel" style={{ padding: '8px 16px 12px', display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', textAlign: 'center', color: '#3B2416' }}>
           {n.kind === 'backpay' ? <>
             <div style={{ fontSize: 16, fontWeight: 700 }}>ดาวที่สะสมมาก่อนหน้านี้ เปลี่ยนเป็นเพชรให้แล้ว</div>
@@ -104,6 +105,11 @@ export function GemNotices({ notices, onDone }) {
             <div style={{ fontSize: 16, fontWeight: 700 }}>ของที่ซื้อไว้ราคาถูกลงแล้ว คืนเพชรส่วนต่างให้</div>
             {n.items ? <div style={{ fontSize: 14 }}>ซื้อไว้ {n.items} ชิ้น</div> : null}
             {big}
+          </> : n.kind === 'lessonBonus' ? <>
+            <div style={{ fontSize: 16, fontWeight: 700 }}>บทที่ผ่านมาแล้ว (ได้ดาวครบทุกขั้น) ได้โบนัสจบบทย้อนหลัง</div>
+            <div style={{ fontSize: 14 }}>ผ่านแล้ว {n.lessons} บท</div>
+            {big}
+            <div style={{ fontSize: 13, color: '#6A4A30' }}>ต่อจากนี้ ผ่านบทใหม่ได้โบนัสทันที · ด่านยิ่งไกล โบนัสยิ่งเยอะ (300–600)</div>
           </> : <>
             <Sprite name="i_trophy"/>
             <div style={{ fontSize: 17, fontWeight: 800 }}>ได้อันดับ {n.place} ของห้อง{n.room ? ' ' + roomLabel(n.room) : ''}!</div>

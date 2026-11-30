@@ -155,3 +155,6 @@ html.lite .xm-sock{animation:none}
 .gem-loot .tot{border-top:3px solid #3B2416;padding-top:4px;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:800;color:#3B2416}
 .gem-loot .tot b{font-family:'Press Start 2P',monospace;font-size:15px;color:#1F5F7A;display:flex;align-items:center;gap:4px}
 @media (max-height:700px){.shop-left{flex-basis:250px}.shop-tab{padding:1px 10px;font-size:13px}}
+/* Lobby: a teacher room (Battle Royale made with the teacher's secret word) */
+.gem-teacher{animation:gemTeacher 1.6s ease-in-out infinite}
+@keyframes gemTeacher{50%{transform:scale(1.04)}}

@@ -3,7 +3,7 @@
 // Mock: .claude/mock/shop.html
 import { SHOP_PRICES, SHOP_REWARDS, SHOP_SOON, itemKey, ownsLook, priceOf, rewardOf, unownedKeys } from '../data/shop';
 import { XMAS } from '../data/season';
-import { FIRST_GEMS, HW_GEMS, RACE_GEMS, REPLAYS_PER_DAY, RACES_PER_DAY, WEEKLY_GEMS } from '../engine/gems';
+import { BR_PER_DAY, FIRST_GEMS, HW_GEMS, RACE_GEMS, REPLAYS_PER_DAY, SAME_OPP_PER_DAY, WEEKLY_GEMS, lessonBonus } from '../engine/gems';
 import { Gem, fmtGems } from '../ui/gems';
 import { PxButton, Sprite, useShortScreen } from '../ui/pixel';
 
@@ -267,14 +267,16 @@ function ShopModal({ kind, trying, gems, draft, saved, busy, onClose, onBuy }) {
               {row('ได้ดาวครั้งแรก ⭐ / ⭐⭐ / ⭐⭐⭐', FIRST_GEMS.slice(1).join('/'))}
               {row('ด่านยากขึ้น ได้มากขึ้น (ด่าน 9 = 2 เท่า)', '×1–×2')}
               {row(`เล่นซ้ำ (ได้ ${REPLAYS_PER_DAY} ครั้ง/ขั้น/วัน)`, '8–40')}
+              {row('🎉 โบนัสจบบท (ดาวครบทุกขั้น · ครั้งเดียวต่อบท)', `${lessonBonus(1)}–${lessonBonus(9)}`)}
               {row('📒 การบ้าน', '', true)}
               {row('ส่งผ่าน · ดาวละ (สูงสุด 250 ต่อการบ้าน)', `${HW_GEMS.pass} · ${HW_GEMS.star}`)}
               {row('📝 แบบทดสอบประจำสัปดาห์', '', true)}
               {row('เข้าร่วม · ทำลายสถิติตัวเอง', `${WEEKLY_GEMS.join} · +${WEEKLY_GEMS.best}`)}
               {row('อันดับ 1 / 2 / 3 ในห้อง', WEEKLY_GEMS.place.join('/'))}
-              {row(`🏁 แข่ง (ได้ ${RACES_PER_DAY} รอบ/วัน)`, '', true)}
-              {row('1v1 ชนะ / เสมอ / แพ้', `${RACE_GEMS.win}/${RACE_GEMS.draw}/${RACE_GEMS.lose}`)}
-              {row('Battle Royale อันดับ 1 / 2 / 3 / อื่น ๆ', [...RACE_GEMS.place, RACE_GEMS.other].join('/'))}
+              {row('🏁 แข่ง (ต้องแข่งจนจบ)', '', true)}
+              {row(`1v1 ชนะ (กับเพื่อนคนเดิม ${SAME_OPP_PER_DAY} รอบ/วัน)`, `${RACE_GEMS.win}`)}
+              {row(`Battle Royale อันดับ 1 · อื่น ๆ (${BR_PER_DAY} รอบ/วัน)`, `${RACE_GEMS.first} · ${RACE_GEMS.other}`)}
+              {row('🔑 ห้องครู: อันดับ 1–3 · แข่งจนจบ', `${RACE_GEMS.teacherTop} · ${RACE_GEMS.teacher}`)}
             </tbody></table>
             <PxButton onClick={onClose} autoFocus style={{ width: '100%', minHeight: 46, fontSize: 16 }}>เข้าใจแล้ว</PxButton>
           </>}

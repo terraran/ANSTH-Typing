@@ -1,7 +1,7 @@
 // School backend: Google Apps Script + Google Sheets (wraps src/api.js).
 // Every call sends exactly what the screens used to send to Apps Script directly.
 import { SCRIPT_URL } from '../config';
-import { apiGetHomework, apiGetStudentStats, apiGetWeeklyBoard, apiGetWeeklyPast, apiIdLogin, apiMarkTipsSeen, apiRequest,
+import { apiGetHomework, apiGetStudentStats, apiGetWeeklyBoard, apiGetWeeklyPast, apiIdLogin, apiMarkTipsSeen, apiPublic, apiRequest,
   apiSaveMatch, apiSubmitHomework, apiSubmitWeekly, apiTitleRunners, describeApiError, saveSession as apiSaveSession } from '../api';
 
 // true = players sign in and results are saved (false = offline: everything stays on this device)
@@ -56,6 +56,16 @@ export async function idLogin(studentId) {
   if (d?.error) throw new Error(d.error);
   return d;
 }
+
+// Teacher room (Battle Royale, Shop.gs raceKey): a teacher types the secret word when making the room →
+// its races pay the teacher-room gems. Throws WRONG_KEY | KEY_BUSY | NO_KEY | BAD_ROOM.
+export async function raceKey(room, key) {
+  const d = await apiPublic('raceKey', { room, key });
+  if (d?.error) throw new Error(d.error);
+  return true;
+}
+// → true when the room was made with the teacher's secret word (the 💎 sign in the lobby)
+export const raceRoom = room => apiPublic('raceRoom', { room }).then(d => !!d?.teacher).catch(() => false);
 
 // ── Teacher page (teacher2.html) — the same Apps Script actions teacher.html uses ──
 // → { classes: ['Y603', …], limited? }  Admins (TEACHER_EMAILS) get every room; teachers in the

@@ -12,7 +12,10 @@
 //   useSoundSettings()      React hook: { music, sfx, typeSound } + setters (saved on this device)
 // Browsers only allow sound after the first click or key press; until then everything is queued silently.
 import { TRACKS } from '../data/music';
-import { SONGS, MAIN_SONGS, FAR, makeOrchestra, setUnderwater, setLowpass, setLevel, playChaseSfx } from './orchestra';
+import { SONGS, MAIN_SONGS, FAR, makeOrchestra, setUnderwater, setLowpass, setLevel, playChaseSfx, playGift } from './orchestra';
+import { XMAS } from '../data/season';
+// Snow festival (src/data/season.js): the home and practice songs are played in their Christmas versions
+const XMAS_SONG = { home: 'xmasHome', calm: 'xmasCalm' };
 import { isLite } from './lite';
 
 const { useEffect, useState } = React;
@@ -188,6 +191,8 @@ export function sfx(name, arg) {
     SFX[name](arg);
   } catch (e) {}
 }
+// Snow festival: a gift-calendar box opens (bells, a sparkling run, a warm "ah")
+export function giftSound() { if (!ready() || settings.sfx === 0) return; try { playGift(ctx, sfxBus); } catch (e) {} }
 sfx.type = (combo) => { if (settings.typeSound !== 'off') sfx(settings.typeSound, combo); };
 // ── Mr.AT's voice: one blip per (estimated) syllable ─────────────
 // speechPlan(text) → [{ at: ms, p: semitone }]. Pauses between words and sentences,
@@ -353,7 +358,7 @@ function tickStory() {
   }
 }
 function startTrack(id) {
-  const n = storyStage(id), fs = farStage(id), orch = n ? SONGS[n] : fs ? SONGS[fs] : MAIN_SONGS[id];
+  const n = storyStage(id), fs = farStage(id), orch = n ? SONGS[n] : fs ? SONGS[fs] : MAIN_SONGS[(XMAS && XMAS_SONG[id]) || id];
   const kind = n ? 'theme' : fs ? 'far' : 'main';
   const tr = orch ? { group: kind === 'main' ? 'main' : 'boss', story: true } : trackOf(id);
   if (!tr || !ctx) return;

@@ -4,6 +4,7 @@ import { CAL_BACK_PER_DAY, CAL_DAYS, EVENT_GEMS, OPPS, artUrl, calPrize, dayInde
 import { Gem, fmtGems } from '../ui/gems';
 import { INK, PxButton, PxPanel, useShortScreen } from '../ui/pixel';
 import { GuidePortrait } from '../ui/Guide';
+import { giftSound } from '../ui/sound';
 
 const { useEffect, useState } = React;
 const GIFT = 'assets/xmas/gift/';
@@ -150,7 +151,7 @@ export function XmasCalendar({ wallet, signedIn, onOpen, onBack }) {
   const tryOpen = x => { if (!keys) return; setGift({ x, state: 'closed' }); };
   const doOpen = async () => {
     if (!gift || gift.state !== 'closed') return;
-    setGift(g => ({ ...g, state: 'busy' }));
+    setGift(g => ({ ...g, state: 'busy' })); giftSound();
     try { const r = await onOpen(gift.x.i); setGift(g => ({ ...g, state: 'open', earned: r?.earned ?? calPrize(g.x).gems })); }
     catch (e) { setGift(g => ({ ...g, state: 'open', err: e?.message || 'เปิดไม่สำเร็จ' })); }
   };

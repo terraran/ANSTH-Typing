@@ -59,8 +59,11 @@ html.lite .scene>.l-cl{animation:none}
 /* Snow festival (src/data/season.js — html.xmas): one snowy picture, snow caps on the main frames, string lights, PixelLab decorations */
 .scene>.l-xmas{background-image:url(../xmas/bg.webp);background-position:center bottom}
 .xm-cap{position:relative}
-html.xmas .xm-cap::before{content:'';position:absolute;left:6px;right:6px;top:-8px;height:14px;background:url(../xmas/snowcap.png) repeat-x;
-  background-size:auto 14px;image-rendering:pixelated;pointer-events:none;z-index:2}
+/* the cap sits ON the frame's top edge: ::before is placed from the padding box, so step back over the border (--xb) */
+.xm-cap{--xb:18px}
+@media (max-height:820px){.xm-cap{--xb:12px}}
+html.xmas .xm-cap::before{content:'';position:absolute;left:calc(4px - var(--xb));right:calc(4px - var(--xb));top:calc(-10px - var(--xb));height:14px;
+  background:url(../xmas/snowcap.png) repeat-x;background-size:auto 14px;image-rendering:pixelated;pointer-events:none;z-index:2}
 .xm-lights{position:absolute;left:10px;right:10px;bottom:-9px;height:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:2}
 .xm-lights i{width:7px;height:9px;border:2px solid #3B2416;border-radius:2px 2px 5px 5px;animation:xm-bulb 1.6s steps(1) infinite}
 .xm-lights i:nth-child(4n+1){background:#FF5A4E;--g:#FF5A4E} .xm-lights i:nth-child(4n+2){background:#FFC23D;--g:#FFC23D;animation-delay:-.4s}

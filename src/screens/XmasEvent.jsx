@@ -21,7 +21,7 @@ if (typeof document !== 'undefined' && !document.getElementById('xmas-css')) {
 .xe-opp b{font-size:18px}
 .xe-spd{font-size:12.5px;font-weight:700;color:#6A4A30;line-height:1.35}
 .xe-rw{display:flex;align-items:center;gap:6px;background:#E8F4FF;border:2px solid ${INK};padding:3px 8px;width:100%;font-size:13px;font-weight:600;line-height:1.3;text-align:left}
-.xe-rw .ic{flex:none;width:44px;height:40px;display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden}
+.xe-rw .ic{flex:none;width:48px;height:44px;display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden}
 .xe-chip{display:inline-flex;align-items:center;gap:3px;background:#FFE7A3;border:2px solid ${INK};border-radius:4px;padding:0 7px;font-size:13px;font-weight:700;white-space:nowrap}
 .xe-won{position:absolute;right:6px;top:6px;background:#4ADE80;border:2px solid ${INK};font-size:11px;font-weight:800;padding:1px 6px;z-index:2}
 .xe-rules{font-size:12.5px;font-weight:600;color:#6A4A30;line-height:1.55;background:#FFF6DE;border:2px dashed #C9A97A;padding:5px 10px}
@@ -58,8 +58,14 @@ export function XmasEventScreen({ progress, wallet, signedIn, character, onRace,
   const won = wallet?.event?.won || [];
   const e = eventLesson(progress);
   const target = e ? e.target : 5;
-  const rewardIcon = r => r.key === 'beard' && window.CharKit
-    ? <CharKit.CharCanvas config={{ ...(CharKit.sanitize(character) || CharKit.defaults('boy')), beard: r.id }} crop={{ x: 18, y: 6, w: 30, h: 28 }} scale={1.4} still/>
+  // Reward pictures: the beard on my own character · the outfit (prototype art, boy or girl like my character) · the pet
+  const me = window.CharKit ? (CharKit.sanitize(character) || CharKit.defaults('boy')) : null;
+  const girl = me && CharKit.genderOf(me.body) === 'girl';
+  const pic = (src, h) => <img src={src} alt="" style={{ height: h, imageRendering: 'pixelated' }}/>;
+  const rewardIcon = r => r.key === 'beard' && me
+    ? <CharKit.CharCanvas config={{ ...me, beard: r.id }} crop={{ x: 18, y: 6, w: 30, h: 28 }} scale={1.4} still/>
+    : r.key === 'body' ? pic(`assets/xmas/reward/outfit-${girl ? 'girl' : 'boy'}.png`, 64)
+    : r.key === 'pet' ? pic('assets/xmas/reward/pet.png', 44)
     : r.emoji;
   return (
     <PxPanel title="🦌 แข่งกับขบวนเลื่อนหิมะ · กิจกรรมรายสัปดาห์" style={{ width: '100%', maxWidth: 1080, margin: '0 auto' }}

@@ -185,7 +185,7 @@ export function LessonScreen({ studentName, classCode, onSelect, onOpenSetup, on
             {next && <span style={SUB}>บท {next.lesson.num} · {next.ex.title}</span>}
           </PxButton>
           {onOpenEvent && (() => { const o = weekOpp(); return (
-            <PxButton color="gold" onClick={onOpenEvent} className="xm-event" style={{ position:'relative', minHeight:short?44:52, flex:'none' }}>
+            <PxButton color="gold" onClick={onOpenEvent} style={{ position:'relative', minHeight:short?44:52, flex:'none' }}>
               🦌 แข่งกับขบวนเลื่อนหิมะ{badge('EVENT')}
               <span style={SUB}>สัปดาห์นี้: {o.name} · ได้{o.reward.name}</span>
             </PxButton>); })()}

@@ -27,6 +27,11 @@ export const saveCharacter = (classCode, studentName, cfg) =>
 export const getWallet = ({ classCode, studentName }) => apiRequest('getWallet', { code: classCode, student: studentName });
 // → { gems, owned } · throws NOT_ENOUGH | NOT_FOR_SALE | OWNED
 export const buyItem = ({ classCode, studentName, item }) => apiRequest('buyItem', { code: classCode, student: studentName, item });
+// Snow festival (Apps Script Event.gs): a finished reindeer race → gems + the reward on the first win ·
+// open a gift-calendar box. Both answer { gems, owned, earned, first?, event: { won, opened, keys } }.
+export const eventWin = ({ classCode, studentName, opp, won, secs, chars }) =>
+  apiRequest('eventWin', { code: classCode, student: studentName, opp, won, secs, chars });
+export const openGift = ({ classCode, studentName, day }) => apiRequest('openGift', { code: classCode, student: studentName, day });
 // "💬 บอก Mr.AT" → Feedback sheet (Apps Script sendFeedback: 3 a day per student) · error LIMIT when the day's 3 are used
 export const sendFeedback = ({ classCode, studentName, kind, text, page, screen }) =>
   apiRequest('sendFeedback', { code: classCode, student: studentName, kind, text, page, screen });

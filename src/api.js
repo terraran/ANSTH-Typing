@@ -55,6 +55,12 @@ export function describeApiError(err) {
     'NOT_FOR_SALE':'ของชิ้นนี้ไม่ได้ขายแล้ว',
     'OWNED':'มีของชิ้นนี้อยู่แล้ว',
     'NOT_OWNED':'ยังไม่ได้ซื้อของบางชิ้นที่ใส่อยู่',
+    'EVENT_CLOSED':'กิจกรรมเทศกาลหิมะจบแล้ว',
+    'NOT_YET':'ยังไม่ถึงวันนะ',
+    'LOCKED':'ต้องชนะคู่แข่งตัวก่อนหน้าก่อน',
+    'NO_KEY':'ยังไม่มีกุญแจ — เล่นจบ 1 บทก่อนนะ',
+    'OPENED':'เปิดกล่องนี้ไปแล้ว',
+    'BACK_LIMIT':'วันนี้เปิดกล่องย้อนหลังครบ 3 กล่องแล้ว พรุ่งนี้มาใหม่นะ',
   };
   if (map[m]) return map[m];
   if (/^HTTP /.test(m)||/Failed to fetch|NetworkError|JSON/i.test(m)) return 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ('+m+')';

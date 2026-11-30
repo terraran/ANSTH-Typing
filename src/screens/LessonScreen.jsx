@@ -6,6 +6,7 @@ import { ROOM_CODE_LEN, normalizeRoomCode } from '../firebase';
 import { INK, PX_FONT, PxButton, PxPanel, Sprite, TH_FONT, useShortScreen } from '../ui/pixel';
 import { TipTrigger } from '../ui/Guide';
 import { XMAS, XmasImg } from '../ui/xmas';
+import { weekOpp } from '../data/xmasEvent';
 
 const { useEffect, useRef, useState } = React;
 
@@ -48,7 +49,7 @@ function Stars3({ n, size = 's' }) {
   </span>;
 }
 
-export function LessonScreen({ studentName, classCode, onSelect, onOpenSetup, onJoin, joinCode, setJoinCode, joinError, mpBusy, storyPath, storyPower, onViewStats, onLogin, weekly, onOpenWeekly, homework=[], onStartHomework, highScores, character, onOpenCharacter, progress=emptyProgress() }) {
+export function LessonScreen({ studentName, classCode, onSelect, onOpenSetup, onJoin, joinCode, setJoinCode, joinError, mpBusy, storyPath, storyPower, onViewStats, onLogin, weekly, onOpenWeekly, homework=[], onStartHomework, highScores, character, onOpenCharacter, progress=emptyProgress(), onOpenEvent }) {
   const savedCh=(()=>{try{return Math.min(parseInt(localStorage.getItem('lastChapter')||'0')||0,CHAPTERS.length-1);}catch{return 0;}})();
   const getExercises=(lesson)=>{
     if(!lesson.story) return lesson.exercises||[];
@@ -183,6 +184,11 @@ export function LessonScreen({ studentName, classCode, onSelect, onOpenSetup, on
             ▶ {fresh?'เริ่มเล่น':'เล่นต่อ'}
             {next && <span style={SUB}>บท {next.lesson.num} · {next.ex.title}</span>}
           </PxButton>
+          {onOpenEvent && (() => { const o = weekOpp(); return (
+            <PxButton color="gold" onClick={onOpenEvent} className="xm-event" style={{ position:'relative', minHeight:short?44:52, flex:'none' }}>
+              🦌 แข่งกับขบวนเลื่อนหิมะ{badge('EVENT')}
+              <span style={SUB}>สัปดาห์นี้: {o.name} · ได้{o.reward.name}</span>
+            </PxButton>); })()}
           {studentName && backend.enabled && EDITION.homework && (
             <PxButton data-tour="homework" color="blue" onClick={()=>setView(v=>v==='homework'?'map':'homework')} style={{ position:'relative', minHeight:short?44:52, flex:'none' }}>
               การบ้าน{pendingHw>0 && badge(pendingHw)}

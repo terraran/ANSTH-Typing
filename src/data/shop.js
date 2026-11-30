@@ -19,6 +19,12 @@ export const SHOP_PRICES = {
   ...each('face', ['round', 'sun', 'star', 'heart', 'patch'], PRICE.small),
 };
 
+// Snow festival rewards: won in the reindeer race (src/data/xmasEvent.js), never sold. Item → how to get it.
+// The server (Apps Script Shop.gs / Event.gs) puts them in the owned list.
+export const SHOP_REWARDS = {
+  'beard:santa': 'ชนะเรนเดียร์น้อย',
+};
+
 // Shown greyed out as "coming soon" (no art yet): [emoji, name, price]
 export const SHOP_SOON = {};
 
@@ -29,7 +35,11 @@ export const itemKey = (key, id) => {
 };
 export const priceOf = (key, id) => SHOP_PRICES[itemKey(key, id)] || 0;
 // Free looks are always yours; shop looks only once bought.
-export const ownsLook = (owned, key, id) => !SHOP_PRICES[itemKey(key, id)] || !!owned?.includes(itemKey(key, id));
+export const ownsLook = (owned, key, id) => {
+  const k = itemKey(key, id);
+  return (!SHOP_PRICES[k] && !SHOP_REWARDS[k]) || !!owned?.includes(k);
+};
+export const rewardOf = (key, id) => SHOP_REWARDS[itemKey(key, id)] || '';
 // The character keys that are wearing something not bought yet.
 export const unownedKeys = (owned, cfg) =>
-  ['body', 'hat', 'face', 'hair', 'hairColor', 'skin', 'socks', 'shoes'].filter(k => cfg && !ownsLook(owned, k, cfg[k]));
+  ['body', 'hat', 'face', 'beard', 'hair', 'hairColor', 'skin', 'socks', 'shoes'].filter(k => cfg && !ownsLook(owned, k, cfg[k]));

@@ -9,7 +9,7 @@
   const h = React.createElement;
   const { useState, useEffect, useRef } = React;
   const BASE = 'assets/char/';
-  const VER = '9';               // bump after replacing any asset file (cache-busting)
+  const VER = '10';               // bump after replacing any asset file (cache-busting)
   const TF = "'Noto Sans Thai Looped','Sarabun','Noto Sans Thai',sans-serif";
 
   // ── Choices ─────────────────────────────────────────────────
@@ -160,8 +160,14 @@
     { id: 'star', name: 'แว่นดาว', shop: true }, { id: 'heart', name: 'แว่นหัวใจ', shop: true },
     { id: 'patch', name: 'ผ้าปิดตาโจรสลัด', shop: true },
   ];
+  // Beards (snow festival event rewards — won, never sold: shop flag + no price, see src/data/shop.js SHOP_REWARDS).
+  // Art = hats.png item 'beard_<id>' placed on the head anchor like a hat, drawn before the hat and the glasses.
+  const BEARDS = [
+    { id: 'none', name: 'ไม่ใส่' },
+    { id: 'santa', name: 'หนวดซานต้า', shop: true },
+  ];
   const OPTIONS = { body: BODIES, hair: HAIRSTYLES, hairColor: HAIR_COLORS, skin: SKIN_TONES, socks: SCHOOL_SOCKS, shoes: SHOE_COLORS,
-    hat: HATS, hatColor: CAP_COLORS, face: FACES };
+    hat: HATS, hatColor: CAP_COLORS, face: FACES, beard: BEARDS };
   const byId = (list, id) => list.find(o => o.id === id);
   const free = list => list.filter(o => !o.shop);      // what anyone may pick without buying
 
@@ -184,7 +190,7 @@
   function defaults(body) {
     const b = byId(BODIES, body) || BODIES[0];
     return { body: b.id, hair: genderOf(b.id) === 'girl' ? 'f02_ponytail' : 'm01_neat', hairColor: 'black',
-      skin: 'natural', socks: b.socks, shoes: b.shoes, hat: 'none', hatColor: 'red', face: 'none' };
+      skin: 'natural', socks: b.socks, shoes: b.shoes, hat: 'none', hatColor: 'red', face: 'none', beard: 'none' };
   }
   // Accepts anything (object or JSON string); returns a valid config or null.
   function sanitize(raw) {
@@ -200,7 +206,7 @@
     return { body: body || pick(BODIES), hair: pick(HAIRSTYLES), hairColor: pick(HAIR_COLORS),
       skin: pick(SKIN_TONES), socks: pick(OPTIONS.socks), shoes: pick(SHOE_COLORS) };
   }
-  const keyOf = c => [c.body, c.hair, c.hairColor, c.skin, c.socks, c.shoes, c.hat, c.hatColor, c.face].join('|');
+  const keyOf = c => [c.body, c.hair, c.hairColor, c.skin, c.socks, c.shoes, c.hat, c.hatColor, c.face, c.beard].join('|');
   function loadLocal(who) {
     try { return sanitize(localStorage.getItem('char_v1:' + (who || 'guest'))); } catch (e) { return null; }
   }
@@ -237,6 +243,7 @@
     if (c.hat === 'none') delete c.hat;
     if (!c.hat || !byId(HATS, c.hat).cap) delete c.hatColor;
     if (c.face === 'none') delete c.face;
+    if (c.beard === 'none') delete c.beard;
     return JSON.stringify(c);
   }
 
@@ -714,7 +721,7 @@
       const src = D.imgs['body_' + (outfit.sheet || outfit.id)];
       const sheet = outfit.gov ? paintGov(src, outfit, bodyMap, D) : recolorCanvas(src, bodyMap);
       const style = D.hair[cfg.hair];
-      const H = cfg.hat !== 'none' ? hatGeo(D, cfg.hat) : null, F = FACE_ART[cfg.face];
+      const H = cfg.hat !== 'none' ? hatGeo(D, cfg.hat) : null, F = FACE_ART[cfg.face], B = cfg.beard && cfg.beard !== 'none' ? hatGeo(D, 'beard_' + cfg.beard) : null;
       let hairTop = 0, letDown = null;
       if (style) {
         const hairMap = rampMap(style.hairColours, hairRamp, new Map(skinMap));
@@ -764,7 +771,7 @@
       }
       // Hat and glasses, every frame. A hat that covers the head goes over the glasses (the arm runs under it,
       // the lenses show through its face opening); other hats sit above the eyes, so the glasses go on top.
-      if (H || F) {
+      if (H || F || B) {
         const ctx = sheet.getContext('2d'), offs = F ? faceOffsets(D) : null;
         const lift = H && H.mode === 'sit' && style ? Math.max(0, -(style.offset.y + hairTop) - 1) : 0;
         const hatImg = H && (byId(HATS, H.id).cap ? capImg(H, cfg.hatColor) : H.img);
@@ -775,6 +782,7 @@
           });
           ctx.save();
           ctx.beginPath(); ctx.rect(fx, fy, S, S); ctx.clip();
+          if (B) ctx.drawImage(B.img, ax + B.dx, ay + B.dy);
           if (H && H.mode === 'hide') glasses();
           if (H) {
             if (letDown) { ctx.globalCompositeOperation = 'destination-over'; ctx.drawImage(letDown, ax - 2, ay + 9); ctx.globalCompositeOperation = 'source-over'; }
@@ -930,6 +938,9 @@
   //   world.still (travel 0): only the scenery — the whole race stays in view, flag and all.
   const PAD_L = 30, PAD_R = 46, TRACK_H = 100, IDLE_AFTER = 1500, BEHIND = 7;
   const CAM_AT = 0.35, CAM_EASE = 260, EXIT_SPEED = 0.2;   // camera: runner's spot on screen, glide ms; run-out px/ms
+  const _art = new Map();
+  function artImg(url) { let im = _art.get(url); if (!im) { im = new Image(); im.src = url; _art.set(url, im); } return im; }
+
   function RaceTrack(props) {
     const { mode = '1v1', runners = [], style } = props;
     const isDuel = mode !== 'royale';
@@ -947,6 +958,7 @@
     useEffect(() => {
       let alive = true;
       optRef.current.runners.forEach(r => {
+        if (r.art) return;                     // picture-strip runner (event opponent): no character sprite
         buildSprite(r.cfg).then(s => { if (alive) spritesRef.current.set(r.id, s); }).catch(() => {});
       });
       return () => { alive = false; };
@@ -1026,6 +1038,14 @@
       }
 
       function drawRunner(r, st, fy, alpha, dx = 0) {
+        if (r.art) {                           // { url, w, h, n, ms }: frame 0 = standing, 1..n = the run cycle
+          const im = artImg(r.art.url); if (!im.complete || !im.naturalWidth) return;
+          const a = r.art, f = st.anim === 'run' ? 1 + Math.floor(performance.now() / a.ms) % a.n : 0;
+          const x = Math.round(xOf(st.x) + dx + (st.exit || 0));
+          ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(im, f * a.w, 0, a.w, a.h, x - Math.round(a.w / 2), fy - a.h + 2, a.w, a.h);
+          ctx.restore(); return;
+        }
         const s0 = spritesRef.current.get(r.id); if (!s0) return;
         const s = r.out ? grayOf(s0) : s0;
         const x = Math.round(xOf(st.x) + dx + (st.exit || 0));

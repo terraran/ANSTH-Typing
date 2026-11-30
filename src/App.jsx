@@ -36,6 +36,8 @@ import { FingerLayer } from './ui/FingerIntro';
 import { music, setRage, sfx, hasBossTheme } from './ui/sound';
 import { SoundButton } from './ui/SoundButton';
 import { XMAS, XmasImg, XmasLights } from './ui/xmas';
+import { XmasCalendar, XmasEventScreen, XmasResult } from './screens/XmasEvent';
+import { OPPS, artUrl, demoEvent, demoEventWin, demoLessonDone, demoOpenGift, eventChars, eventLesson, oppCpm } from './data/xmasEvent';
 import { ShopScreen } from './screens/ShopScreen';
 import { GemNotices, WalletPill } from './ui/gems';
 import { demoWallet } from './engine/gems';
@@ -181,6 +183,9 @@ export function ThaiTypingApp() {
   // Test mode
   const [activeTest,  setActiveTest]  = useState(null); // weekly test being taken
   const [activeHw,    setActiveHw]    = useState(null); // homework being done
+  const [activeEvent, setActiveEvent] = useState(null); // snow festival race: { opp, cpm }
+  const [xmasRes,     setXmasRes]     = useState(undefined); // its result: undefined = racing · null = saving · {won, …}
+  const eventRef = useRef(null);
   const [hwResult,    setHwResult]    = useState(null); // {stars,minStars,passed,late,wpm,target,net,accuracy}
   const [homework,    setHomework]    = useState([]);   // my homework list (getHomework)
   const hwRef         = useRef(null);
@@ -734,7 +739,7 @@ export function ThaiTypingApp() {
         const rush = stepState(progress, lesson, idx).rush;                 // played as a ⚔️ Rush?
         const clears = idx === lesson.exercises.length - 1 && stars >= RUSH_STARS && !progress.cleared[lesson.id];
         setCurResult({ stars, prevStars, wpm: Math.round(wpm * 10) / 10, target, net, accuracy: acc, rush, cleared: clears });
-        if (SHOP_DEMO) setLoot(demoWallet.session({ lesson, exercise, stars, rushClear: clears }));
+        if (SHOP_DEMO) { setLoot(demoWallet.session({ lesson, exercise, stars, rushClear: clears })); demoLessonDone(); setWallet(w => w && { ...w, event: demoEvent() }); }
         if (stars > prevStars || clears) {
           const np = { ...progress, stars: { ...progress.stars, [k]: Math.max(stars, prevStars) },
             cleared: clears ? { ...progress.cleared, [lesson.id]: true } : progress.cleared };
@@ -810,14 +815,14 @@ export function ThaiTypingApp() {
     const signed = studentName && backend.enabled && backend.getWallet && (auth.idToken || codeUser);
     if (!SHOP_DEMO && !signed) { setWallet(null); return; }
     (SHOP_DEMO ? demoWallet.getWallet({ progress: readLocalProgress() }) : backend.getWallet({ classCode, studentName }))
-      .then(w => { if (!alive) return; setWallet({ gems: w.gems || 0, owned: w.owned || [] }); if (w.notices?.length) setGemNotices(w.notices); })
+      .then(w => { if (!alive) return; setWallet({ gems: w.gems || 0, owned: w.owned || [], event: SHOP_DEMO ? demoEvent() : w.event }); if (w.notices?.length) setGemNotices(w.notices); })
       .catch(() => { if (alive) setWallet(null); });
     return () => { alive = false; };
   }, [classCode, studentName]);
   const buyItem = useCallback(async (item, price) => {
     try {
       const w = SHOP_DEMO ? await demoWallet.buyItem(item, price) : await backend.buyItem({ classCode, studentName, item });
-      setWallet({ gems: w.gems, owned: w.owned }); setWalletBump(n => n + 1);
+      setWallet(prev => ({ ...prev, gems: w.gems, owned: w.owned })); setWalletBump(n => n + 1);
     } catch (err) { throw new Error(SHOP_DEMO ? err.message : backend.describeError(err)); }
   }, [classCode, studentName]);
   const lootLanded = useCallback(() => {
@@ -940,7 +945,9 @@ export function ThaiTypingApp() {
     setBestCombo(0);
     setSaveStatus('idle'); setSaveError('');
     setNewRecord(false);
-    if (test || hw) { setGhostKey(''); setGhostData(null); }   // no ghost during tests / homework
+    const ev = opts.event || null;
+    setActiveEvent(ev); eventRef.current = ev; setXmasRes(undefined);
+    if (test || hw || ev) { setGhostKey(''); setGhostData(null); }   // no ghost during tests / homework / the reindeer race
     else {
       const gk = (les.story?'story_':'ghostv2_') + les.id + '_' + encodeURIComponent(ex.title);
       setGhostKey(gk);
@@ -998,6 +1005,32 @@ export function ThaiTypingApp() {
   },[startExercise]);
 
   const openWeekly = useCallback(() => { setScreen('weekly'); loadWeekly(); },[loadWeekly]);
+
+  // Snow festival race (src/data/xmasEvent.js): typed on the furthest stage's lesson, against a reindeer at a fixed speed.
+  const startEvent = useCallback((opp) => {
+    const e = eventLesson(progress); if (!e) return;
+    const text = curriculumText(e.les, e.ex, Math.random, { minChars: eventChars(e.target) });
+    startExercise(e.les, e.ex, { event: { opp, cpm: oppCpm(opp, e.target) }, text });
+  },[progress, startExercise]);
+  // When I finish: did I beat the reindeer? Then the server pays (school) or the local stand-in (demo).
+  useEffect(() => {
+    const ev = eventRef.current;
+    if (!ev || !endTime || !startTime || xmasRes !== undefined) return;
+    const won = (endTime - startTime) <= targetChars.length * 60000 / ev.cpm;
+    setXmasRes(null);
+    const signed = studentName && backend.enabled && backend.eventWin;
+    const done = r => { setXmasRes({ won, ...r }); };
+    if (SHOP_DEMO) { const w = demoEventWin(wallet, ev.opp.id, won); setWallet(p => ({ ...p, gems: w.gems, owned: w.owned, event: w.event })); setWalletBump(n => n + 1); done(w); return; }
+    if (!signed) { done({ guest: true }); return; }
+    backend.eventWin({ classCode, studentName, opp: ev.opp.id, won, secs: Math.round((endTime - startTime) / 1000), chars: targetChars.length })
+      .then(w => { setWallet(p => p && { ...p, gems: w.gems, owned: w.owned || p.owned, event: w.event || p.event }); setWalletBump(n => n + 1); done(w); })
+      .catch(err => done({ err: backend.describeError ? backend.describeError(err) : String(err?.message || err) }));
+  },[endTime]);
+  const openGift = useCallback(async (day) => {
+    const w = SHOP_DEMO ? demoOpenGift(wallet, day) : await backend.openGift({ classCode, studentName, day }).catch(err => { throw new Error(backend.describeError(err)); });
+    setWallet(p => ({ ...p, gems: w.gems, owned: w.owned || p?.owned || [], event: w.event })); setWalletBump(n => n + 1);
+    return w;
+  },[wallet, classCode, studentName]);
 
   // Create a 1v1 room for a specific exercise
   const handleCreate1v1 = useCallback(async (les) => {
@@ -1435,7 +1468,7 @@ export function ThaiTypingApp() {
                  ...(rtRef.current==='1v1'?{score:scoreRef.current}:{})});
             }
             if (rcRef.current) { raceEndedRef.current=true; finishPresence(); }
-            if (!chaseRef.current) setTimeout(()=>setScreen('results'),600);   // boss chase goes on with its ending
+            if (!chaseRef.current && !eventRef.current) setTimeout(()=>setScreen('results'),600);   // boss chase goes on with its ending; the reindeer race shows XmasResult
           }
           return next;
         });
@@ -1559,10 +1592,10 @@ export function ThaiTypingApp() {
 
   const soloTyping = screen==='practice' && !roomCode;
   const watchBoard = screen==='host-dashboard' && !spectatingPlayer && !(roomType==='royale'&&brOver);   // watch screen fills the page
-  const wideScreen = screen==='my-stats' || screen==='weekly' || screen==='character' || screen==='results' || watchBoard;
+  const wideScreen = screen==='my-stats' || screen==='weekly' || screen==='xmas-event' || screen==='xmas-cal' || screen==='character' || screen==='results' || watchBoard;
   // These screens stretch to the bottom of the window; the rest (typing, results, rooms…) keep their natural height.
   const shopScreen = screen==='character' && SHOP_ON && (!!wallet || !studentName);
-  const fillScreen = screen==='lessons' || screen==='my-stats' || screen==='weekly' || screen==='results' || watchBoard || shopScreen;
+  const fillScreen = screen==='lessons' || screen==='xmas-cal' || screen==='my-stats' || screen==='weekly' || screen==='results' || watchBoard || shopScreen;
   return (
     <div style={{height:'100dvh',overflow:'hidden',fontFamily:TH_FONT,position:'relative',
       display:'flex',flexDirection:'column',alignItems:'center',justifyContent:soloTyping?'center':'flex-start',
@@ -1678,12 +1711,25 @@ export function ThaiTypingApp() {
             onLogin={()=>setScreen('google-login')}
             weekly={weekly}
             onOpenWeekly={openWeekly}
+            onOpenEvent={XMAS?()=>setScreen('xmas-event'):null}
             homework={homework}
             onStartHomework={startHomework}
             highScores={highScores}
             character={character}
             onOpenCharacter={()=>setScreen('character')}
           />
+        )}
+
+        {screen==='xmas-event'&&(
+          <XmasEventScreen progress={progress} wallet={wallet} signedIn={!!studentName&&backend.enabled} character={character}
+            onRace={startEvent} onCalendar={()=>setScreen('xmas-cal')} onBack={()=>setScreen('lessons')}/>
+        )}
+        {screen==='xmas-cal'&&(
+          <XmasCalendar wallet={wallet} signedIn={SHOP_DEMO||(!!studentName&&backend.enabled)} onOpen={openGift} onBack={()=>setScreen(activeEvent?'xmas-event':'lessons')}/>
+        )}
+        {screen==='practice'&&activeEvent&&xmasRes!==undefined&&(
+          <XmasResult opp={activeEvent.opp} res={xmasRes} cpm={endTime&&startTime?Math.round(pressCountRef.current/((endTime-startTime)/60000)):0}
+            onAgain={()=>startEvent(activeEvent.opp)} onBack={()=>setScreen('xmas-event')} onCalendar={()=>setScreen('xmas-cal')}/>
         )}
 
         {screen==='weekly'&&(
@@ -1764,6 +1810,9 @@ export function ThaiTypingApp() {
               <div style={{border:'3px solid #3B2416',overflow:'hidden',flex:'none'}}>
                 <CharKit.RaceTrack mode="1v1" scene height={laneH} world={lesson?.curriculum?laneWorld(lesson.stage):null} info={`${pos} / ${totalChars} ตัว`} runners={[
                   {id:'me',me:true,label:'คุณ',cfg:myCfg,pct:totalChars?pos/totalChars:0,kpm,finished:pos>=totalChars,color:'#1D4ED8'},
+                  ...(activeEvent?[{id:'opp',label:activeEvent.opp.emoji+' '+activeEvent.opp.name,color:'#B45309',kpm:activeEvent.cpm,
+                    art:{url:artUrl(activeEvent.opp),...activeEvent.opp.art},
+                    track:{timings:Array.from({length:totalChars},()=>60000/activeEvent.cpm),start:startTime,total:totalChars}}]:[]),
                   ...(ghostData?[{id:'ghost',label:'👻 สถิติ '+fmtScore(ghostData.score||0)+' คะแนน',cfg:myCfg,alpha:.38,color:'#64748B',kpm:ghostData.cpm,
                     track:{timings:ghostData.timings,start:startTime,total:totalChars}}]:[]),
                 ]}/>

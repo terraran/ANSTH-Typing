@@ -1,7 +1,8 @@
 // Dress-up shop = the character screen when the shop is on (EDITION.shop).
 // Free looks and bought ones are put on right away; shop looks can be tried on, then bought with gems 💎.
 // Mock: .claude/mock/shop.html
-import { SHOP_PRICES, SHOP_SOON, itemKey, ownsLook, priceOf, unownedKeys } from '../data/shop';
+import { SHOP_PRICES, SHOP_REWARDS, SHOP_SOON, itemKey, ownsLook, priceOf, rewardOf, unownedKeys } from '../data/shop';
+import { XMAS } from '../data/season';
 import { FIRST_GEMS, HW_GEMS, RACE_GEMS, REPLAYS_PER_DAY, RACES_PER_DAY, WEEKLY_GEMS } from '../engine/gems';
 import { Gem, fmtGems } from '../ui/gems';
 import { PxButton, Sprite, useShortScreen } from '../ui/pixel';
@@ -10,12 +11,12 @@ const { useEffect, useLayoutEffect, useMemo, useRef, useState } = React;
 const h = React.createElement;
 
 const CATS = [
-  { k: 'body', t: 'ชุด' }, { k: 'hat', t: 'หมวก' }, { k: 'face', t: 'แว่น' }, { k: 'hair', t: 'ทรงผม' }, { k: 'hairColor', t: 'สีผม' },
+  { k: 'body', t: 'ชุด' }, { k: 'hat', t: 'หมวก' }, { k: 'face', t: 'แว่น' }, { k: 'beard', t: 'หนวด' }, { k: 'hair', t: 'ทรงผม' }, { k: 'hairColor', t: 'สีผม' },
   { k: 'skin', t: 'สีผิว' }, { k: 'socks', t: 'ถุงเท้า' }, { k: 'shoes', t: 'รองเท้า' },
-];
+].filter(c => c.k !== 'beard' || XMAS || Object.keys(SHOP_REWARDS).length);
 const THUMB = () => {
   const { FULL, HEAD } = CharKit.CROP;
-  return { body: [FULL, 1.25], hat: [HEAD, 2], face: [{ x: 22, y: 12, w: 26, h: 18 }, 2.6], hair: [HEAD, 2], hairColor: [HEAD, 2], skin: [HEAD, 2],
+  return { body: [FULL, 1.25], hat: [HEAD, 2], face: [{ x: 22, y: 12, w: 26, h: 18 }, 2.6], beard: [{ x: 20, y: 10, w: 30, h: 26 }, 2.2], hair: [HEAD, 2], hairColor: [HEAD, 2], skin: [HEAD, 2],
     socks: [{ x: 14, y: 40, w: 36, h: 22 }, 2.2], shoes: [{ x: 14, y: 44, w: 36, h: 18 }, 2.4] };
 };
 const RPG_ICON = { warrior: '⚔️', mage: '🔮', archer: '🏹', rogue: '🗡️', cleric: '✨', fighter: '🥋', bard: '🎻' };
@@ -41,14 +42,14 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
   useEffect(() => { CharKit.load().then(() => setReady(true)).catch(() => setReady(true)); }, []);
 
   const un = unownedKeys(owned, draft);
-  const trying = un[0] ? { k: un[0], id: draft[un[0]], price: priceOf(un[0], draft[un[0]]) } : null;
+  const trying = un[0] ? { k: un[0], id: draft[un[0]], price: priceOf(un[0], draft[un[0]]), reward: rewardOf(un[0], draft[un[0]]) } : null;
 
   // Items of this tab: what you wear now, then things to buy (cheapest first), then what you have; "coming soon" at the end.
   const items = useMemo(() => {
     // RPG outfits come in a boy and a girl version: show the one that fits the character now.
     const gender = CharKit.genderOf(draft.body);
     let list = CharKit.OPTIONS[cat].filter(o => !o.gender || o.gender === gender)
-      .map(o => ({ k: cat, id: o.id, name: nameOf(cat, o.id), price: priceOf(cat, o.id), own: ownsLook(owned, cat, o.id) }));
+      .map(o => ({ k: cat, id: o.id, name: nameOf(cat, o.id), price: priceOf(cat, o.id), reward: rewardOf(cat, o.id), own: ownsLook(owned, cat, o.id) }));
     list.sort((a, b) => ((b.id === saved[cat]) - (a.id === saved[cat])) || (a.own - b.own) || (a.price - b.price));
     (SHOP_SOON[cat] || []).forEach(([emoji, name, price]) => list.push({ k: cat, soon: true, emoji, name, price, id: 'soon-' + name }));
     if (filter === 'own') list = list.filter(i => !i.soon && i.own);
@@ -114,7 +115,10 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
   const sameAsSaved = JSON.stringify(CharKit.sanitize(draft)) === JSON.stringify(saved);
 
   let action;
-  if (trying && !signedIn) action = <>
+  if (trying && trying.reward) action = <>
+    <PxButton disabled style={{ width: '100%', minHeight: short ? 42 : 48, fontSize: 16 }}>🔒 รางวัลอีเวนต์</PxButton>
+    <div style={{ fontSize: 12.5, fontWeight: 700, textAlign: 'center', color: '#B45309' }}>ได้เมื่อ{trying.reward} (กิจกรรมเทศกาลหิมะ)</div></>;
+  else if (trying && !signedIn) action = <>
     <PxButton disabled style={{ width: '100%', minHeight: short ? 42 : 48, fontSize: 16 }}>ซื้อ <Gem/> {fmtGems(trying.price)}</PxButton>
     <div style={{ fontSize: 12.5, fontWeight: 700, textAlign: 'center', color: '#B45309' }}>เข้าสู่ระบบก่อนถึงจะสะสมเพชรและซื้อของได้</div></>;
   else if (trying && gems >= trying.price) action = <>
@@ -181,7 +185,8 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
                 </div>
                 <div className="nm">{it.name}</div>
                 {eq ? <div className="own">✓ ใส่อยู่</div>
-                  : it.own ? <div className="own">{it.price ? 'มีแล้ว' : 'ฟรี'}</div>
+                  : it.own ? <div className="own">{it.price || it.reward ? 'มีแล้ว' : 'ฟรี'}</div>
+                  : it.reward ? <div className="pr">🔒 รางวัล</div>
                   : <div className={'pr' + (gems < it.price ? ' poor' : '')}><Gem/>{fmtGems(it.price)}</div>}
               </button>);
           })}

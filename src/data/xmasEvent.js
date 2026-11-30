@@ -1,0 +1,95 @@
+// Snow festival race event ❄️ — a weekly challenge (teacher, 30 Nov 2026): one new opponent a week,
+// beaten in order; an opponent stays open until the end once its week has started.
+// Rewards are won, never sold (src/data/shop.js SHOP_REWARDS); the school server (Apps Script Event.gs) checks the
+// week, the order and the daily limit, pays the gems and puts the reward in the owned list.
+// Mock: .claude/mock/xmas.html (?s=pick, ?s=cal)
+import { CHAPTERS, LESSONS } from './lessons';
+import { stageOpen } from '../engine/progress';
+import { stageTarget } from '../engine/scoring';
+
+const Y = 2026;
+// Week starts (local time). Move a week = change its date here (and WEEKS in Event.gs).
+export const WEEKS = [new Date(Y, 11, 1), new Date(Y, 11, 8), new Date(Y, 11, 15)];
+export const EVENT_END = new Date(Y + 1, 0, 3);          // open until 2 Jan (end of day)
+
+// k = opponent speed × the target of the furthest stage the player has opened (k 1 = ⭐⭐, 1.5 = ⭐⭐⭐)
+// art = assets/xmas/opp/<art>.png: frame 0 standing, then the run (or glide) cycle
+export const OPPS = [
+  { id: 'small', name: 'เรนเดียร์น้อย', emoji: '🦌', k: 0.8, how: 'ช้ากว่าเป้า 20% · สำหรับมือใหม่',
+    art: { src: 'small', w: 48, h: 48, n: 8, ms: 80 }, gems: 100, reward: { key: 'beard', id: 'santa', name: 'หนวดซานต้า', emoji: '🧔' } },
+  { id: 'lead', name: 'เรนเดียร์จ่าฝูง', emoji: '🦌', k: 1, how: 'เท่าเป้าของด่าน (= ⭐⭐)',
+    art: { src: 'lead', w: 64, h: 64, n: 8, ms: 80 }, gems: 200, reward: { key: 'body', id: 'xmas', name: 'ชุดคริสต์มาส', emoji: '🧥' } },
+  { id: 'santa', name: 'ซานต้าบนเลื่อน', emoji: '🎅', k: 1.5, how: '1.5 เท่าของเป้า (= ⭐⭐⭐)',
+    art: { src: 'santa', w: 96, h: 64, n: 6, ms: 120 }, gems: 300, reward: { key: 'pet', id: 'reindeer', name: 'น้องกวางเรนเดียร์', emoji: '🦌' } },
+];
+export const EVENT_GEMS = { repeat: 20, lost: 10, perDay: 5 };
+export const artUrl = o => `assets/xmas/opp/${o.art.src}.png`;
+
+// "Today" — ?xmasday=2026-12-09 pretends another date (testing on this device only; the server keeps its own clock).
+export const now = () => {
+  try { const v = new URLSearchParams(location.search).get('xmasday'); if (v) { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d, 12); } } catch {}
+  return new Date();
+};
+const fmtDay = d => `${d.getDate()} ${['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][d.getMonth()]}`;
+export const eventOpen = (t = now()) => t >= WEEKS[0] && t < EVENT_END;
+// Can this opponent be raced now? → { ok } or { ok: false, why }
+export function oppState(i, won = [], t = now()) {
+  if (t < WEEKS[i]) return { ok: false, why: `🔒 เปิด ${fmtDay(WEEKS[i])}` };
+  if (i > 0 && !won.includes(OPPS[i - 1].id)) return { ok: false, why: `🔒 ชนะ${OPPS[i - 1].name}ก่อน` };
+  return { ok: true };
+}
+// The opponent of this week (for the home button)
+export const weekOpp = (t = now()) => OPPS[Math.max(0, WEEKS.filter(d => t >= d).length - 1)];
+
+// What the race is typed on: the furthest stage the player has opened — its last lesson's last untimed
+// exercise, a text of about one minute at ⭐⭐⭐ speed.
+export function eventLesson(progress) {
+  const st = [...CHAPTERS].reverse().find(c => stageOpen(progress, c.id)) || CHAPTERS[0];
+  const lessons = LESSONS.filter(l => l.curriculum && l.stage === st.id);
+  for (const les of [...lessons].reverse()) {
+    const ex = [...(les.exercises || [])].reverse().find(e => !e.secs);
+    if (ex) return { les, ex, stage: st.id, target: stageTarget(st.id) };
+  }
+  return null;
+}
+// keystrokes a minute for this opponent (target = words a minute = keystrokes ÷ 4)
+export const oppCpm = (o, target) => Math.max(8, Math.round(target * 4 * o.k));
+export const eventChars = target => Math.max(30, Math.round(target * 4 * 1.5));
+
+// ── Gift calendar: one box a day, 1 Dec – 2 Jan ──
+export const CAL_DAYS = Array.from({ length: 33 }, (_, i) => { const d = new Date(Y, 11, 1 + i); return { i, d: d.getDate(), m: d.getMonth(), dow: d.getDay() }; });
+export function calPrize(x) {
+  if (x.m === 11 && x.d === 25) return { big: true, gems: 500, sub: 'สุขสันต์วันคริสต์มาส!' };
+  if (x.m === 0 && x.d === 1) return { big: true, gems: 300, sub: 'สวัสดีปีใหม่!' };
+  if (x.dow === 0) return { gems: 80, sub: 'วันอาทิตย์' };
+  return { gems: 30, sub: '' };
+}
+export const CAL_BACK_PER_DAY = 3;   // missed boxes: a lesson finished today opens one (up to 3 a day)
+export const dayIndex = (t = now()) => {
+  const i = Math.floor((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(Y, 11, 1)) / 864e5);
+  return i >= 0 && i < CAL_DAYS.length ? i : -1;
+};
+
+// ── Local stand-in (shop 'demo' / testing on this device only): same rules as the server ──
+const DEMO_KEY = 'xmasDemo';
+const demoRead = () => { try { return JSON.parse(localStorage.getItem(DEMO_KEY)) || {}; } catch { return {}; } };
+const demoWrite = s => { try { localStorage.setItem(DEMO_KEY, JSON.stringify(s)); } catch {} };
+export function demoEventWin(wallet, oppId, won) {
+  const s = demoRead(), i = OPPS.findIndex(o => o.id === oppId), o = OPPS[i];
+  s.won = s.won || []; s.played = (s.played || 0) + 1; s.lessons = (s.lessons || 0) + 1;
+  const first = won && !s.won.includes(oppId);
+  if (first) s.won.push(oppId);
+  const gems = first ? o.gems : won ? EVENT_GEMS.repeat : EVENT_GEMS.lost;
+  demoWrite(s);
+  const owned = first ? [...(wallet?.owned || []), o.reward.key + ':' + o.reward.id] : (wallet?.owned || []);
+  return { gems: (wallet?.gems || 0) + gems, earned: gems, first, owned, event: demoEvent() };
+}
+export function demoEvent() { const s = demoRead(); return { won: s.won || [], opened: s.opened || [], keys: Math.max(0, (s.lessons || 0) - (s.used || 0)) }; }
+export function demoOpenGift(wallet, i) {
+  const s = demoRead(); s.opened = s.opened || [];
+  if (s.opened.includes(i) || (s.lessons || 0) - (s.used || 0) <= 0) throw new Error('เปิดกล่องนี้ไม่ได้');
+  s.opened.push(i); s.used = (s.used || 0) + 1; demoWrite(s);
+  const p = calPrize(CAL_DAYS[i]);
+  return { gems: (wallet?.gems || 0) + p.gems, earned: p.gems, owned: wallet?.owned || [], event: demoEvent() };
+}
+export const demoLessonDone = () => { const s = demoRead(); s.lessons = (s.lessons || 0) + 1; demoWrite(s); };

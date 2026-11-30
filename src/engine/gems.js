@@ -14,7 +14,7 @@
 //   Races (must not leave): Battle Royale 1st 100 · others 50 (3 paid rounds a day) ·
 //     🔑 teacher room (the teacher's secret word when making it) every finisher 100 · places 1–3 300, no daily limit ·
 //     1v1 win 50 · draw / lose 0 · 3 rounds a day against the same opponent count.
-//   Homework (teacher, 29 Nov 2026): passing it 100 (once) + 50 per star (max 250 per homework; more stars later = the difference).
+//   Homework (teacher, 29 Nov 2026): passing it 200 (once) + 50 per star (max 350 per homework; more stars later = the difference).
 // ═══════════════════════════════════════════════════════════════
 import { LESSONS } from '../data/lessons';
 import { hsKey } from './scoring';
@@ -27,7 +27,7 @@ const BONUS_FLAG = 'lessonBonus|2612';
 export const WEEKLY_GEMS = { join: 50, best: 50, place: [100, 70, 50] };
 export const RACE_GEMS = { win: 50, first: 100, other: 50, teacherTop: 300, teacher: 100 };
 export const BR_PER_DAY = 3, SAME_OPP_PER_DAY = 3;
-export const HW_GEMS = { pass: 100, star: 50 };
+export const HW_GEMS = { pass: 200, star: 50 };
 export const stageMult = stage => 1 + 0.125 * (Math.max(1, Number(stage) || 1) - 1);
 export const lessonBonus = stage => Math.round(LESSON_BONUS * stageMult(stage));
 // Every step of the lesson has ⭐ or more and its bonus is not paid yet ("bonus|<id>" in paid)

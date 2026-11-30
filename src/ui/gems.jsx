@@ -94,7 +94,7 @@ export function GemNotices({ notices, onDone }) {
         <div className="px-head" style={{ minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFF6D8',
           fontWeight: 800, fontSize: 19, textShadow: '2px 2px 0 #2B4A3A', marginBottom: -6, position: 'relative' }}>
           {n.kind === 'backpay' ? 'ร้านแต่งตัวเปิดแล้ว! 🛍️' : n.kind === 'refund' ? 'ร้านปรับราคาถูกลง! 🛍️'
-            : n.kind === 'lessonBonus' ? 'โบนัสจบบท! 🎉' : 'รางวัลแบบทดสอบสัปดาห์ที่แล้ว 🏆'}</div>
+            : n.kind === 'lessonBonus' ? 'โบนัสจบบท! 🎉' : n.kind === 'hwTopUp' ? 'เพชรการบ้านเพิ่มขึ้น! 📒' : 'รางวัลแบบทดสอบสัปดาห์ที่แล้ว 🏆'}</div>
         <div className="px-panel" style={{ padding: '8px 16px 12px', display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', textAlign: 'center', color: '#3B2416' }}>
           {n.kind === 'backpay' ? <>
             <div style={{ fontSize: 16, fontWeight: 700 }}>ดาวที่สะสมมาก่อนหน้านี้ เปลี่ยนเป็นเพชรให้แล้ว</div>
@@ -104,6 +104,10 @@ export function GemNotices({ notices, onDone }) {
           </> : n.kind === 'refund' ? <>
             <div style={{ fontSize: 16, fontWeight: 700 }}>ของที่ซื้อไว้ราคาถูกลงแล้ว คืนเพชรส่วนต่างให้</div>
             {n.items ? <div style={{ fontSize: 14 }}>ซื้อไว้ {n.items} ชิ้น</div> : null}
+            {big}
+          </> : n.kind === 'hwTopUp' ? <>
+            <div style={{ fontSize: 16, fontWeight: 700 }}>ส่งการบ้านผ่านได้ 200 แล้ว (จากเดิม 100) — เพิ่มส่วนต่างให้</div>
+            <div style={{ fontSize: 14 }}>การบ้านที่ส่งผ่านแล้ว {n.count} ชิ้น</div>
             {big}
           </> : n.kind === 'lessonBonus' ? <>
             <div style={{ fontSize: 16, fontWeight: 700 }}>บทที่ผ่านมาแล้ว (ได้ดาวครบทุกขั้น) ได้โบนัสจบบทย้อนหลัง</div>

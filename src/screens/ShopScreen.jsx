@@ -269,7 +269,7 @@ function ShopModal({ kind, trying, gems, draft, saved, busy, onClose, onBuy }) {
               {row(`เล่นซ้ำ (ได้ ${REPLAYS_PER_DAY} ครั้ง/ขั้น/วัน)`, '8–40')}
               {row('🎉 โบนัสจบบท (ดาวครบทุกขั้น · ครั้งเดียวต่อบท)', `${lessonBonus(1)}–${lessonBonus(9)}`)}
               {row('📒 การบ้าน', '', true)}
-              {row('ส่งผ่าน · ดาวละ (สูงสุด 250 ต่อการบ้าน)', `${HW_GEMS.pass} · ${HW_GEMS.star}`)}
+              {row('ส่งผ่าน · ดาวละ (สูงสุด 350 ต่อการบ้าน)', `${HW_GEMS.pass} · ${HW_GEMS.star}`)}
               {row('📝 แบบทดสอบประจำสัปดาห์', '', true)}
               {row('เข้าร่วม · ทำลายสถิติตัวเอง', `${WEEKLY_GEMS.join} · +${WEEKLY_GEMS.best}`)}
               {row('อันดับ 1 / 2 / 3 ในห้อง', WEEKLY_GEMS.place.join('/'))}

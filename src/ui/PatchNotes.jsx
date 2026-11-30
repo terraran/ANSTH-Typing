@@ -58,13 +58,13 @@ function PatchBox({ onShop }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700, color: '#A16207' }}>
             <span style={{ background: '#D9452E', color: '#fff', border: '2px solid ' + INK, fontSize: 10, padding: '2px 6px',
               fontFamily: "'Press Start 2P', monospace" }}>NEW</span>
-            มีอะไรใหม่ · อัพเดท {PATCH.date}
+            มีอะไรใหม่ · {PATCH.version} · อัพเดท {PATCH.date}
           </div>
           <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, fontWeight: 600 }}><GuideText text={PATCH.say}/></p>
           <Banner look={look}/>
           <ul className="pn-list">
             {PATCH.items.map((it, i) => (
-              <li key={i} className={it.prices ? 'wide' : ''}>
+              <li key={i} className={it.prices || it.wide ? 'wide' : ''}>
                 <span className="pn-ico">{it.look
                   ? <CharKit.CharCanvas config={look(it.look)} crop={HEAD} scale={1.4} still/>
                   : it.emoji}</span>

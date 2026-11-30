@@ -31,7 +31,7 @@ import { PERF_ON, PerfMeter, perf } from './ui/PerfMeter';
 import { FINGERS_ID, GuideLayer, HelpButton, TOUR_ID, TourLayer, guideInit, isSeen, registerPatch, showPatch, showTip, skipPatch, startFingers, startTour,
   useGuideStore } from './ui/Guide';
 import { PatchLayer } from './ui/PatchNotes';
-import { PATCH } from './data/patchNotes';
+import { APP_VERSION, PATCH } from './data/patchNotes';
 import { FingerLayer } from './ui/FingerIntro';
 import { music, setRage, sfx, hasBossTheme } from './ui/sound';
 import { SoundButton } from './ui/SoundButton';
@@ -1643,7 +1643,7 @@ export function ThaiTypingApp() {
           <SoundButton/>
           <HelpButton page={helpPage} disabled={raceRunning} feedback={helpPage!=='home' || !backend.sendFeedback ? undefined
             : studentName ? (kind, text) => backend.sendFeedback({ classCode, studentName, kind, text, page: screen,
-                screen: window.innerWidth + 'x' + window.innerHeight }) : null}/>
+                screen: window.innerWidth + 'x' + window.innerHeight + ' ' + APP_VERSION.replace(' ', '') }) : null}/>
           {screen!=='lessons'&&screen!=='spam'&&(
             <PxButton onClick={()=>roomCode?requestLeave():setScreen('lessons')} style={{minHeight:'var(--hb)',fontSize:14}}>← หน้าหลัก</PxButton>
           )}

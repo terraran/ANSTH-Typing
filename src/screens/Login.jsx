@@ -8,6 +8,7 @@ import { useLite } from '../ui/lite';
 import { CardConfirm, CodeBox, checkCode } from './CodeEntry';
 import { IdLoginPanel } from './IdLogin';
 import { XMAS, XMAS_DIR } from '../data/season';
+import { APP_VERSION } from '../data/patchNotes';
 
 const { useEffect, useRef, useState } = React;
 
@@ -16,13 +17,13 @@ const { useEffect, useRef, useState } = React;
 // Quiet text links — bottom corner, low contrast, so students are not drawn to them:
 // "สำหรับครู ›" (editions with a teacher page) and the privacy policy (editions that have one).
 function FooterLinks() {
-  if (!EDITION.teacherLink && !EDITION.privacy) return null;
   const a = { color: 'rgba(255,255,255,.75)', textDecoration: 'none' };
   return (
     <div style={{ position: 'fixed', right: 12, bottom: 8, zIndex: 2, fontSize: 12, fontWeight: 600, fontFamily: TH_FONT,
       textShadow: '1px 1px 0 rgba(0,0,0,.35)', display: 'flex', gap: 14 }}>
       {EDITION.privacy && <a href={EDITION.privacy} target="_blank" rel="noopener" style={a}>นโยบายความเป็นส่วนตัว</a>}
       {EDITION.teacherLink && <a href="teacher2.html" style={a}>สำหรับครู ›</a>}
+      <span style={{ ...a, color: 'rgba(255,255,255,.6)' }}>{APP_VERSION}</span>
     </div>
   );
 }

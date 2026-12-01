@@ -1830,7 +1830,7 @@ export function ThaiTypingApp() {
                   {id:'me',me:true,label:'คุณ',cfg:myCfg,pct:totalChars?pos/totalChars:0,kpm,finished:pos>=totalChars,color:'#1D4ED8'},
                   ...(activeEvent?[{id:'opp',label:activeEvent.opp.emoji+' '+activeEvent.opp.name,color:'#B45309',kpm:activeEvent.cpm,
                     art:{url:artUrl(activeEvent.opp),...activeEvent.opp.art},
-                    track:{timings:Array.from({length:totalChars},()=>60000/activeEvent.cpm),start:startTime,total:totalChars}}]:[]),
+                    track:{steady:true,ms:60000/activeEvent.cpm,timings:[],start:startTime,total:totalChars}}]:[]),
                   ...(ghostData?[{id:'ghost',label:'👻 สถิติ '+fmtScore(ghostData.score||0)+' คะแนน',cfg:myCfg,alpha:.38,color:'#64748B',kpm:ghostData.cpm,
                     track:{timings:ghostData.timings,start:startTime,total:totalChars}}]:[]),
                 ]}/>

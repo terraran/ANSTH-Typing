@@ -1009,6 +1009,8 @@
       function ghostPct(g) {
         if (!g.start || !g.total) return 0;
         const elapsed = Date.now() - g.start;
+        // steady = constant speed (event opponent): glide every frame so it never stops to stand between letters
+        if (g.steady) return Math.max(0, Math.min(1, elapsed / (g.ms * g.total)));
         let cum = 0, n = 0;
         for (const t of g.timings) { cum += t; if (cum <= elapsed) n++; else break; }
         return Math.min(1, n / g.total);

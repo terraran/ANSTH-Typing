@@ -587,6 +587,7 @@ export function ThaiTypingApp() {
       speedBuf.current=[]; lastScoreTime.current=null; setBestCombo(0);
       setActiveTest(null); testRef.current=null; setTestBoard(null); setTimeUp(false);
       setActiveHw(null); hwRef.current=null; setHwResult(null);
+      setActiveEvent(null); eventRef.current=null; setXmasRes(undefined);   // a reindeer race played before must not cover this race
       setRaceStand([]); setZonePos(0); setZoneWpm(0); lastZoneDrainTickRef.current=0;
       setPenaltySecs(0); setPressureSecs(0);
       frozenRef.current=false; raceEndedRef.current=false;
@@ -1354,6 +1355,7 @@ export function ThaiTypingApp() {
       speedBuf.current=[]; lastScoreTime.current=null; setBestCombo(0);
       setActiveTest(null); testRef.current=null; setTestBoard(null); setTimeUp(false);
       setActiveHw(null); hwRef.current=null; setHwResult(null);
+      setActiveEvent(null); eventRef.current=null; setXmasRes(undefined);
       setPenaltySecs(0); setPressureSecs(0); frozenRef.current=false; raceEndedRef.current=false;
       pressCountRef.current=p;
       const out = type==='royale' && lives<=0;
@@ -1746,7 +1748,7 @@ export function ThaiTypingApp() {
         {screen==='xmas-cal'&&(
           <XmasCalendar wallet={wallet} signedIn={SHOP_DEMO||(!!studentName&&backend.enabled)} onOpen={openGift} onBack={()=>setScreen(activeEvent?'xmas-event':'lessons')}/>
         )}
-        {screen==='practice'&&activeEvent&&xmasRes!==undefined&&(
+        {screen==='practice'&&activeEvent&&!roomCode&&xmasRes!==undefined&&(
           <XmasResult opp={activeEvent.opp} res={xmasRes} cpm={endTime&&startTime?Math.round(pressCountRef.current/((endTime-startTime)/60000)):0}
             onAgain={()=>startEvent(activeEvent.opp)} onBack={()=>setScreen('xmas-event')} onCalendar={()=>setScreen('xmas-cal')}/>
         )}

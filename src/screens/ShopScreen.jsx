@@ -272,7 +272,8 @@ function ShopModal({ kind, trying, gems, draft, saved, busy, onClose, onBuy }) {
               {row('ส่งผ่าน · ดาวละ (สูงสุด 350 ต่อการบ้าน)', `${HW_GEMS.pass} · ${HW_GEMS.star}`)}
               {row('📝 แบบทดสอบประจำสัปดาห์', '', true)}
               {row('เข้าร่วม · ทำลายสถิติตัวเอง', `${WEEKLY_GEMS.join} · +${WEEKLY_GEMS.best}`)}
-              {row('อันดับ 1 / 2 / 3 ในห้อง', WEEKLY_GEMS.place.join('/'))}
+              {row('อันดับ 1 / 2 / 3 ในห้อง', WEEKLY_GEMS.place.slice(0, 3).join('/'))}
+              {row(`อันดับ 4–${WEEKLY_GEMS.place.length} ในห้อง`, `${WEEKLY_GEMS.place[3]}`)}
               {row('🏁 แข่ง (ต้องแข่งจนจบ)', '', true)}
               {row(`1v1 ชนะ (กับเพื่อนคนเดิม ${SAME_OPP_PER_DAY} รอบ/วัน)`, `${RACE_GEMS.win}`)}
               {row(`Battle Royale อันดับ 1 · อื่น ๆ (${BR_PER_DAY} รอบ/วัน)`, `${RACE_GEMS.first} · ${RACE_GEMS.other}`)}

@@ -8,7 +8,7 @@
 //   later = the difference), × stage (1 + 0.125 per stage: stage 9 = ×2).
 //   Replays: 20 % of that for the stars of the round, paid 3 times per step per day.
 //   ⚔️ Rush clear = ⭐⭐⭐ paid for every step of the lesson.
-//   Weekly test: joining 50 · beating my own best +50 · place 1/2/3 in my room +100/70/50 (at the end of the week).
+//   Weekly test: joining 50 · beating my own best +50 · place in my room 1st 1,000 · 2nd 750 · 3rd 500 · 4th–10th 300 (at the end of the week).
 //   🎉 Lesson bonus (Dec 2026): every step of a lesson has ⭐ or more → 300 × stage, once per lesson
 //     (stage 1 = 300 … stage 9 = 600). Lessons finished before: paid once together (a notice in the gem box).
 //   Races (must not leave): Battle Royale 1st 100 · others 50 (3 paid rounds a day) ·
@@ -24,7 +24,7 @@ export const REPLAY_SHARE = 0.2;
 export const REPLAYS_PER_DAY = 3;
 export const LESSON_BONUS = 300;
 const BONUS_FLAG = 'lessonBonus|2612';
-export const WEEKLY_GEMS = { join: 50, best: 50, place: [100, 70, 50] };
+export const WEEKLY_GEMS = { join: 50, best: 50, place: [1000, 750, 500, 300, 300, 300, 300, 300, 300, 300] };
 export const RACE_GEMS = { win: 50, first: 100, other: 50, teacherTop: 300, teacher: 100 };
 export const BR_PER_DAY = 3, SAME_OPP_PER_DAY = 3;
 export const HW_GEMS = { pass: 200, star: 50 };

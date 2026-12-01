@@ -4,11 +4,11 @@
 // Wording: an in-game announcement — never "ครู…" as the speaker (teacher, 29 Nov 2026).
 // Mock: .claude/mock/patch-notes2.html · snow festival look: .claude/mock/xmas.html
 // Game version shown in the update notice and on the title screen; sent with "บอก Mr.AT" feedback.
-export const APP_VERSION = 'V 1.1.2';
+export const APP_VERSION = 'V 1.1.3';   // 1.1.3 = race fix (reindeer result over BR / 1v1) — no new notice
 
 export const PATCH = {
   id: 'patch-v1.1.2',   // before: 'patch-v1.1.1' (lesson bonus, teacher rooms, 30 Nov 2026) · 'patch-v1.1' (snow festival + shop, 30 Nov 2026) · 'patch-2612-xmas' / 'patch-2612-shop' (never shown)
-  version: APP_VERSION,
+  version: 'V 1.1.2',   // the notice is still the 1.1.2 one (its text says 1.1.2)
   date: 'ธ.ค. 2569',
   say: '**อัพเดท V 1.1.2!** แบบทดสอบประจำสัปดาห์ได้เพชรเยอะขึ้นมาก 💎 ติด**ท็อป 10 ของห้อง**ได้รางวัลทุกคน!',
   banner: 'เทศกาลหิมะ ❄️ 1 ธ.ค. – 2 ม.ค.',

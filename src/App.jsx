@@ -1159,14 +1159,14 @@ export function ThaiTypingApp() {
   const recordMatch = useCallback((m) => {
     const info=roomInfoRef.current, code=rcRef.current;
     if (SHOP_DEMO && code && info?.raceStartsAt) {   // stand-in wallet: the gems only (nothing is saved)
-      const matchId=code+'-'+info.raceStartsAt;
+      const matchId=code+'_'+info.raceStartsAt;   // '_' not '-': Sheets reads "8669E-179…" as a number (0)
       if (matchSavedRef.current===matchId) return;
       matchSavedRef.current=matchId;
       if (m.note!=='left') setLoot(demoWallet.race({ type:info.type, room:code, ...m }));
       return;
     }
     if (!code || !info?.raceStartsAt || !snRef.current || !backend.enabled || !EDITION.saveMatch || !auth.idToken) return;
-    const matchId=code+'-'+info.raceStartsAt;
+    const matchId=code+'_'+info.raceStartsAt;   // '_' not '-': Sheets reads "8669E-179…" as a number (0)
     if (matchSavedRef.current===matchId) return;
     matchSavedRef.current=matchId;
     const st=stateRef.current, end=st.endTime||Date.now();

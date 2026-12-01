@@ -120,7 +120,7 @@ export function XmasResult({ opp, res, cpm, onAgain, onBack, onCalendar }) {
           <div style={{ fontSize: 26, fontWeight: 800 }}>{won ? `แซง${opp.name}ได้! 🎉` : `${opp.name}เข้าเส้นก่อน!`}</div>
           <div style={{ fontSize: 15, fontWeight: 600 }}>{won ? 'เร็วกว่าขบวนเลื่อนหิมะ' : 'เกือบแล้ว ลองอีกครั้งนะ'} · {cpm} แป้น/นาที</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', minHeight: 30 }}>
-            {!res ? <span className="xe-chip">⏳ กำลังบันทึก...</span>
+            {!res || res.pending ? <span className="xe-chip">⏳ กำลังบันทึก...</span>
               : res.guest ? <span className="xe-chip">ผู้เล่นทดลองไม่ได้รับรางวัล</span>
               : res.err ? <span className="xe-chip" style={{ background: '#FECACA' }}>⚠️ {res.err}</span>
               : <>

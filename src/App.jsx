@@ -185,7 +185,7 @@ export function ThaiTypingApp() {
   const [activeTest,  setActiveTest]  = useState(null); // weekly test being taken
   const [activeHw,    setActiveHw]    = useState(null); // homework being done
   const [activeEvent, setActiveEvent] = useState(null); // snow festival race: { opp, cpm }
-  const [xmasRes,     setXmasRes]     = useState(undefined); // its result: undefined = racing · null = saving · {won, …}
+  const [xmasRes,     setXmasRes]     = useState(undefined); // its result: undefined = racing · {won, pending:true} = saving · {won, …}
   const eventRef = useRef(null);
   const [hwResult,    setHwResult]    = useState(null); // {stars,minStars,passed,late,wpm,target,net,accuracy}
   const [homework,    setHomework]    = useState([]);   // my homework list (getHomework)
@@ -1019,7 +1019,7 @@ export function ThaiTypingApp() {
     const ev = eventRef.current;
     if (!ev || !endTime || !startTime || xmasRes !== undefined) return;
     const won = (endTime - startTime) <= targetChars.length * 60000 / ev.cpm;
-    setXmasRes(null);
+    setXmasRes({ won, pending: true });   // show win / lose at once; gems come when saved
     const signed = studentName && backend.enabled && backend.eventWin;
     const done = r => { setXmasRes({ won, ...r }); };
     if (SHOP_DEMO) { const w = demoEventWin(wallet, ev.opp.id, won); setWallet(p => ({ ...p, gems: w.gems, owned: w.owned, event: w.event })); setWalletBump(n => n + 1); done(w); return; }

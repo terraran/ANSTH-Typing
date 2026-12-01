@@ -4,13 +4,13 @@
 // Wording: an in-game announcement — never "ครู…" as the speaker (teacher, 29 Nov 2026).
 // Mock: .claude/mock/patch-notes2.html · snow festival look: .claude/mock/xmas.html
 // Game version shown in the update notice and on the title screen; sent with "บอก Mr.AT" feedback.
-export const APP_VERSION = 'V 1.1.3';   // 1.1.3 = race fix (reindeer result over BR / 1v1) — no new notice
+export const APP_VERSION = 'V 1.1.3';
 
 export const PATCH = {
-  id: 'patch-v1.1.2',   // before: 'patch-v1.1.1' (lesson bonus, teacher rooms, 30 Nov 2026) · 'patch-v1.1' (snow festival + shop, 30 Nov 2026) · 'patch-2612-xmas' / 'patch-2612-shop' (never shown)
-  version: 'V 1.1.2',   // the notice is still the 1.1.2 one (its text says 1.1.2)
+  id: 'patch-v1.1.3',   // before: 'patch-v1.1.2' (weekly test prizes, 1 Dec 2026) · 'patch-v1.1.1' (lesson bonus, teacher rooms, 30 Nov 2026) · 'patch-v1.1' (snow festival + shop, 30 Nov 2026) · 'patch-2612-xmas' / 'patch-2612-shop' (never shown)
+  version: APP_VERSION,
   date: 'ธ.ค. 2569',
-  say: '**อัพเดท V 1.1.2!** แบบทดสอบประจำสัปดาห์ได้เพชรเยอะขึ้นมาก 💎 ติด**ท็อป 10 ของห้อง**ได้รางวัลทุกคน!',
+  say: '**อัพเดท V 1.1.3!** แก้บั๊กห้องแข่งแล้ว 🛠️ และแบบทดสอบประจำสัปดาห์ได้เพชรเยอะขึ้นมาก 💎 ติด**ท็อป 10 ของห้อง**ได้รางวัลทุกคน!',
   banner: 'เทศกาลหิมะ ❄️ 1 ธ.ค. – 2 ม.ค.',
   // characters running across the banner
   runners: [
@@ -30,6 +30,7 @@ export const PATCH = {
     { emoji: '🔑', text: '**ห้องแข่งของครู** แข่งจนจบ 💎100 · อันดับ 1–3 💎300 · 1v1 ชนะ 💎50' },
     { look: { body: 'rpg_samurai_boy', hat: 'kabuto' }, text: '**ชุดนักรบใหม่ 5 ชุด!** นักรบไทยโบราณ อัศวิน ซามูไร ไวกิ้ง นักรบจีน ใส่คู่หมวกได้' },
     { emoji: '❄️', text: '**เทศกาลหิมะ** แข่งกับขบวนเลื่อนหิมะ + ปฏิทินของขวัญ อยู่ที่หน้าหลัก' },
+    { emoji: '🛠️', text: '**แก้บั๊กห้องแข่ง** หน้าผลแข่งกวางไม่เด้งทับตอนเริ่ม Battle Royale / 1v1 แล้ว ใครเคยหลุดออกจากห้อง เข้าแข่งได้ตามปกติ' },
   ],
   shop: true,   // the main button goes to the shop
 };

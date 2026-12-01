@@ -13,13 +13,18 @@ export const WEEKS = [new Date(Y, 11, 1), new Date(Y, 11, 8), new Date(Y, 11, 15
 export const EVENT_END = new Date(Y + 1, 0, 3);          // open until 2 Jan (end of day)
 
 // k = opponent speed × the target of the furthest stage the player has opened (k 1 = ⭐⭐, 1.5 = ⭐⭐⭐)
+// words = the race's own word set (teacher, 1 Dec 2026; _ = a space inside one word), using only the keys up to
+//   stage 3 (small) · stage 5 (lead) · stage 7 (santa) — checked with a script when written
 // art = assets/xmas/opp/<art>.png: frame 0 standing, then the run (or glide) cycle
 export const OPPS = [
-  { id: 'small', name: 'เรนเดียร์น้อย', emoji: '🦌', k: 0.8, how: 'ช้ากว่าเป้า 20% · สำหรับมือใหม่',
+  { id: 'small', words: 'ดาว ว่าว ไฟ ฟ้า กวาง หนาว แสงไฟ แสงดาว หมวก หมวกแดง สีแดง ปีนี้ วันนี้ หวาน แมว ดาวแดง หนาวมาก ไฟแดง',
+    name: 'เรนเดียร์น้อย', emoji: '🦌', k: 0.8, how: 'ช้ากว่าเป้า 20% · สำหรับมือใหม่',
     art: { src: 'small', w: 48, h: 48, n: 8, ms: 80 }, gems: 100, reward: { key: 'beard', id: 'santa', name: 'หนวดซานต้า', emoji: '🧔' } },
-  { id: 'lead', name: 'เรนเดียร์จ่าฝูง', emoji: '🦌', k: 1, how: 'เท่าเป้าของด่าน (= ⭐⭐)',
+  { id: 'lead', words: 'หิมะ หิมะตก ต้นสน ถุงเท้า ถุงมือ ผ้าห่ม เสื้อกันหนาว ปีใหม่ กระดิ่ง เทียน รถเลื่อน ไฟประดับ ลมหนาว ขนมปัง คุกกี้ เค้ก ของเล่น อบอุ่น ร้องเพลง ดาวเหนือ อวยพร เพื่อน',
+    name: 'เรนเดียร์จ่าฝูง', emoji: '🦌', k: 1, how: 'เท่าเป้าของด่าน (= ⭐⭐)',
     art: { src: 'lead', w: 64, h: 64, n: 8, ms: 80 }, gems: 200, reward: { key: 'body', id: 'xmas', name: 'ชุดคริสต์มาส', emoji: '🧥' } },
-  { id: 'santa', name: 'ซานต้าบนเลื่อน', emoji: '🎅', k: 1.5, how: '1.5 เท่าของเป้า (= ⭐⭐⭐)',
+  { id: 'santa', words: 'ซานต้า เรนเดียร์ ของขวัญ คริสต์มาส สุขสันต์ เกล็ดหิมะ ระฆัง ตุ๊กตา ลูกบอล ปาร์ตี้ ช็อกโกแลต ธันวาคม ภูเขาหิมะ ฤดูหนาว ขนมปังขิง ฉลอง เทศกาล โบว์ ปู่ซานต้า เด็ก_ๆ',
+    name: 'ซานต้าบนเลื่อน', emoji: '🎅', k: 1.5, how: '1.5 เท่าของเป้า (= ⭐⭐⭐)',
     art: { src: 'santa', w: 96, h: 64, n: 6, ms: 120 }, gems: 300, reward: { key: 'pet', id: 'reindeer', name: 'น้องกวางเรนเดียร์', emoji: '🦌' } },
 ];
 export const EVENT_GEMS = { repeat: 20, lost: 10, perDay: 5 };
@@ -54,6 +59,16 @@ export function eventLesson(progress) {
 }
 // keystrokes a minute for this opponent (target = words a minute = keystrokes ÷ 4)
 export const oppCpm = (o, target) => Math.max(8, Math.round(target * 4 * o.k));
+// The race text: this opponent's words in random order (no word twice in a row) until it is long enough.
+export function eventText(opp, minChars, rand = Math.random) {
+  const words = opp.words.split(' ').map(w => w.replace(/_/g, ' '));
+  const out = []; let len = 0, last = '';
+  while (len < minChars) {
+    let w; do { w = words[Math.floor(rand() * words.length)]; } while (w === last && words.length > 1);
+    out.push(w); last = w; len += w.length + 1;
+  }
+  return out.join(' ');
+}
 export const eventChars = target => Math.max(30, Math.round(target * 4 * 1.5));
 
 // ── Gift calendar: one box a day, 1 Dec – 2 Jan ──

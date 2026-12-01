@@ -37,7 +37,7 @@ import { music, setRage, sfx, hasBossTheme } from './ui/sound';
 import { SoundButton } from './ui/SoundButton';
 import { XMAS, XmasImg, XmasLights } from './ui/xmas';
 import { XmasCalendar, XmasEventScreen, XmasResult } from './screens/XmasEvent';
-import { OPPS, artUrl, demoEvent, demoEventWin, demoLessonDone, demoOpenGift, eventChars, eventLesson, oppCpm } from './data/xmasEvent';
+import { OPPS, artUrl, demoEvent, demoEventWin, demoLessonDone, demoOpenGift, eventChars, eventLesson, eventText, oppCpm } from './data/xmasEvent';
 import { ShopScreen } from './screens/ShopScreen';
 import { GemNotices, WalletPill } from './ui/gems';
 import { demoRaceKey, demoRaceRoom, demoWallet } from './engine/gems';
@@ -1007,10 +1007,11 @@ export function ThaiTypingApp() {
 
   const openWeekly = useCallback(() => { setScreen('weekly'); loadWeekly(); },[loadWeekly]);
 
-  // Snow festival race (src/data/xmasEvent.js): typed on the furthest stage's lesson, against a reindeer at a fixed speed.
+  // Snow festival race (src/data/xmasEvent.js): typed on the opponent's own word set, against it at a fixed speed
+  // (speed from the furthest stage's target; that stage's lesson is only the frame — lane, keyboard).
   const startEvent = useCallback((opp) => {
     const e = eventLesson(progress); if (!e) return;
-    const text = curriculumText(e.les, e.ex, Math.random, { minChars: eventChars(e.target) });
+    const text = eventText(opp, eventChars(e.target));
     startExercise(e.les, e.ex, { event: { opp, cpm: oppCpm(opp, e.target) }, text });
   },[progress, startExercise]);
   // When I finish: did I beat the reindeer? Then the server pays (school) or the local stand-in (demo).
@@ -1848,9 +1849,11 @@ export function ThaiTypingApp() {
                     <span style={{fontSize:18,fontWeight:700,...oneLine}} title={activeTest.exerciseTitle}>{activeTest.exerciseTitle}</span></>}
                   {activeHw&&<><span style={{fontSize:13,fontWeight:600,color:'#E8CF95',...oneLine}}>การบ้าน · ต้องได้ {activeHw.minStars} ดาว</span>
                     <span style={{fontSize:18,fontWeight:700,...oneLine}} title={activeHw.title}>{activeHw.title}</span></>}
-                  {!activeTest&&!activeHw&&lesson?.curriculum&&exercise&&<><span style={{fontSize:13,fontWeight:600,color:'#E8CF95',...oneLine}}>ด่าน {lesson.stage} · บท {lesson.num}</span>
+                  {activeEvent&&<><span style={{fontSize:13,fontWeight:600,color:'#E8CF95',...oneLine}}>เทศกาลหิมะ ❄️</span>
+                    <span style={{fontSize:18,fontWeight:700,...oneLine}}>{activeEvent.opp.emoji} {activeEvent.opp.name}</span></>}
+                  {!activeEvent&&!activeTest&&!activeHw&&lesson?.curriculum&&exercise&&<><span style={{fontSize:13,fontWeight:600,color:'#E8CF95',...oneLine}}>ด่าน {lesson.stage} · บท {lesson.num}</span>
                     <span style={{fontSize:18,fontWeight:700,...oneLine}} title={exercise.title}>{exercise.title}</span></>}
-                  {!activeTest&&!activeHw&&!lesson?.curriculum&&exercise&&<span style={{fontSize:18,fontWeight:700,...oneLine}} title={exercise.title}>{exercise.title}</span>}
+                  {!activeEvent&&!activeTest&&!activeHw&&!lesson?.curriculum&&exercise&&<span style={{fontSize:18,fontWeight:700,...oneLine}} title={exercise.title}>{exercise.title}</span>}
                 </div>
                 {nowTyping}
                 {/* score with COMBO underneath (stacked, so it takes little width) */}

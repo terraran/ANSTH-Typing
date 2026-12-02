@@ -253,7 +253,7 @@ export function ThaiTypingApp() {
   useEffect(() => { if (firstLesson && !startTime && !isSeen(FINGERS_ID)) startFingers(); },[firstLesson]);
   useEffect(() => { if (untimedSolo) showTip('first-typing'); },[untimedSolo]);
   useEffect(() => { if (untimedSolo && needsShift && showHints) showTip('first-shift'); },[untimedSolo, needsShift, showHints]);
-  useEffect(() => { if (screen==='results' && !roomCode && curResult && curResult.stars<3) showTip('stars'); },[screen, roomCode, curResult]);
+  useEffect(() => { if (screen==='results' && !roomCode && curResult && curResult.stars<3 && !curResult.lost) showTip('stars'); },[screen, roomCode, curResult]);
   useEffect(() => { if (screen==='mp-lobby') showTip(roomType==='royale'?'lobby-br':'lobby-1v1'); },[screen, roomType]);
   useEffect(() => { if (penaltySecs>0) showTip('spam'); },[penaltySecs]);
   // Home tour: first time on the home screen (seen list = same "Tips" sheet, id tour-home).
@@ -284,6 +284,7 @@ export function ThaiTypingApp() {
   const chaseRef = useRef(null); chaseRef.current = chaseBoss;
   const bossTalkRef = useRef(false);          // the boss's dialogue box is open → typing waits
   const boostRef = useRef(1);                 // boss chase: short score multiplier after a stomp (×2…×5, else 1)
+  const lostRef = useRef(false);              // boss chase: out of hearts → lost (0 stars, no gems, no high score, not sent to the sheet)
   const [chaseRage, setChaseRage] = useState(false);
   const bossRage = chaseBoss ? chaseRage
     : screen==='practice' && !roomCode && isBossLesson && totalChars>0 && pos/totalChars>=0.8 && !endTime;
@@ -740,14 +741,22 @@ export function ThaiTypingApp() {
     if (!hsDone.current && !testRef.current && !hwRef.current && !rcRef.current && lesson && exercise) {
       hsDone.current = true;
       const k = hsKey(lesson.id, exercise.title);
-      const sc = scoreRef.current;
+      const sc = scoreRef.current, lost = lostRef.current;
       setPrevBest(highScores[k] || 0);
-      if (sc > (highScores[k] || 0)) {
+      if (lost && lesson.curriculum) {
+        // boss chase, out of hearts: the run is lost — no stars, no gems, no high score, no progress
+        const mins = startTime && endTime ? (endTime - startTime) / 60000 : 0;
+        const acc = (pos + errors) > 0 ? Math.round(pos / (pos + errors) * 100) : 100;
+        const net = exercise.kind === 'long' || exercise.kind === 'longtimed';
+        const wpm = net ? netThaiWpmOf(pressCountRef.current, errors, mins) : thaiWpmOf(pressCountRef.current, mins);
+        setCurResult({ stars: 0, prevStars: progress.stars[k] || 0, wpm: Math.round(wpm * 10) / 10, target: stageTarget(lesson.stage),
+          net, accuracy: acc, rush: false, cleared: false, lost: true });
+      } else if (sc > (highScores[k] || 0)) {
         const next = {...highScores, [k]: sc};
         setHighScores(next);
         if (!studentName || !backend.enabled) writeGuestHighScores(next);
       }
-      if (lesson.curriculum) {
+      if (lesson.curriculum && !lost) {
         const mins = startTime && endTime ? (endTime - startTime) / 60000 : 0;
         const acc = (pos + errors) > 0 ? Math.round(pos / (pos + errors) * 100) : 100;
         const net = exercise.kind === 'long' || exercise.kind === 'longtimed';
@@ -769,9 +778,10 @@ export function ThaiTypingApp() {
               .catch(() => {});
           } else writeLocalProgress(np);
         }
-      } else setCurResult(null);
+      } else if (!lost) setCurResult(null);
     }
     if (!studentName || !backend.enabled) return;
+    if (lostRef.current) return;          // boss chase lost (out of hearts): not sent — the server would pay gems for the short run
     if (rcRef.current) return;            // races are saved to the Matches sheet (recordMatch), not Sessions
     if (hasSaved.current) return;         // guard — only save once per results view
     hasSaved.current = true;
@@ -953,7 +963,7 @@ export function ThaiTypingApp() {
     setScore(0); scoreRef.current=0; setScoreStreak(0); streakRef.current=0; setLastGain(null);
     scoredIdx.current=new Set(); missedIdx.current=new Set();
     speedBuf.current=[]; lastScoreTime.current=null; lessonIdRef.current=les.id;
-    hsDone.current=false; setPrevBest(0); setCurResult(null);
+    hsDone.current=false; setPrevBest(0); setCurResult(null); lostRef.current=false;
     setPos(0); setErrors(0); setStartTime(null); setEndTime(null); setRunId(n=>n+1);
     setHint(null); setFlashCode(null); setShiftHeld(false); setNow(Date.now());
     keystrokeTimes.current=[]; errorTimes.current=[];
@@ -1907,6 +1917,7 @@ export function ThaiTypingApp() {
                 onPause={ms=>setStartTime(t=>t?t+ms:t)}
                 onBoost={m=>{ boostRef.current=m; }}
                 onRage={setChaseRage}
+                onLose={()=>{ lostRef.current=true; setEndTime(Date.now()); }}
                 onDone={()=>setScreen(s=>s==='practice'?'results':s)}/>
             )}
             {/* in a race the next-key box sits inside the race HUD's top bar */}

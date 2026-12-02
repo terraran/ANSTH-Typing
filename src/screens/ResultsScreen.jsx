@@ -113,11 +113,12 @@ export function ResultsScreen({ cpm, accuracy, errors, totalChars, lesson, saveS
     accuracy>=95&&cpm>=25 ? {label:'ดีมาก ⭐',     color:'#2563EB'} :
     accuracy>=90           ? {label:'ดี 👍',         color:'#059669'} :
                              {label:'ฝึกต่อ 💪',    color:'#7C3AED'};
-  const headline = isTest ? 'หมดเวลาแล้ว!' : 'เสร็จแล้ว!';
+  const lost = !!(curResult && curResult.lost);   // boss chase: out of hearts
+  const headline = isTest ? 'หมดเวลาแล้ว!' : lost ? '💔 หัวใจหมด — แพ้!' : 'เสร็จแล้ว!';
   // Personal best: practice → beat the previous high score; weekly test → this attempt is my best.
   const soloBest = !roomCode && (isTest
     ? (saveStatus==='saved' && !!testBoard?.me && score>0 && score>=testBoard.me.score)
-    : (score>0 && score>prevBest));
+    : (score>0 && score>prevBest && !lost));
   const stage = resultStage({ roomType, roomCode, roomPlayers, myCfg, myName, duel, soloBest, brRows });
   // 1v1: while the rival is still typing, show a big live lane first; the result page comes after.
   if (duel && duel.outcome==='wait') return <DuelWait roomPlayers={roomPlayers} myCfg={myCfg} totalChars={totalChars}
@@ -137,7 +138,7 @@ export function ResultsScreen({ cpm, accuracy, errors, totalChars, lesson, saveS
           : accuracy>=95?'🎉':accuracy>=85?'👏':'💪'}</div>
       )}
       <h2 style={{fontSize:26,fontWeight:800,color:'var(--c-t1)',marginBottom:4}}>{headline}</h2>
-      <div style={{color:grade.color,fontWeight:800,fontSize:18,marginBottom:10}}>
+      <div style={{color:grade.color,fontWeight:800,fontSize:18,marginBottom:10,visibility:lost?'hidden':'visible'}}>
         {grade.label}
       </div>
 
@@ -218,8 +219,9 @@ export function ResultsScreen({ cpm, accuracy, errors, totalChars, lesson, saveS
             </div>
           ) : (
             <div style={{fontSize:14,fontWeight:700,marginTop:6,
-              color:score>prevBest?'#9BE39A':'#E8CF95'}}>
-              {score>prevBest
+              color:score>prevBest&&!lost?'#9BE39A':'#E8CF95'}}>
+              {lost ? 'แพ้รอบนี้ ไม่นับ High Score'
+                : score>prevBest
                 ? (prevBest>0 ? `🎉 สถิติใหม่! (เดิม ${fmtScore(prevBest)})` : '🏆 High Score แรกของแบบฝึกนี้!')
                 : `🏆 High Score: ${fmtScore(prevBest)} — ขาดอีก ${fmtScore(prevBest-score+1)} คะแนน`}
             </div>
@@ -229,7 +231,8 @@ export function ResultsScreen({ cpm, accuracy, errors, totalChars, lesson, saveS
       {/* Curriculum step: stars from accuracy + speed vs the stage target (Thai words/min) */}
       {curResult && (()=>{
         const { stars, prevStars, wpm, target, net, accuracy:acc, rush, cleared } = curResult;
-        const tip = stars===0 ? `ต้องแม่นยำอย่างน้อย 90% จึงได้ ⭐ (รอบนี้ ${acc}%) — ค่อย ๆ พิมพ์ให้ถูกก่อน`
+        const tip = curResult.lost ? 'รอบนี้ไม่ได้ดาว ไม่ได้เพชร · ตอนบอสโยนของ ดูปุ่มกลางจอแล้วกดให้ทันนะ!'
+          : stars===0 ? `ต้องแม่นยำอย่างน้อย 90% จึงได้ ⭐ (รอบนี้ ${acc}%) — ค่อย ๆ พิมพ์ให้ถูกก่อน`
           : stars===1 ? `อีกนิด! พิมพ์ให้ได้ ${target} คำ/นาที เพื่อรับ ⭐⭐`
           : stars===2 ? `เก่งมาก! ${Math.round(target*1.5*10)/10} คำ/นาที และแม่นยำ 95% ขึ้นไป = ⭐⭐⭐`
           : 'สุดยอด! ได้ครบ 3 ดาว';
@@ -335,7 +338,7 @@ export function ResultsScreen({ cpm, accuracy, errors, totalChars, lesson, saveS
           </PxButton>
         )}
         <PxButton onClick={onRestart} style={{fontSize:16,minHeight:short?44:52,padding:'0 14px'}}>
-          {isTest?'↻ ทำภารกิจอีกครั้ง':hwResult?'↻ ทำการบ้านอีกครั้ง':roomCode?'ออกจากห้อง':'↻ เล่นอีกครั้ง'}
+          {isTest?'↻ ทำภารกิจอีกครั้ง':hwResult?'↻ ทำการบ้านอีกครั้ง':roomCode?'ออกจากห้อง':lost?'⚔️ สู้ใหม่':'↻ เล่นอีกครั้ง'}
         </PxButton>
         <PxButton onClick={onBack} style={{fontSize:16,minHeight:short?44:52,padding:'0 14px'}}>
           {isTest?'ดูกระดานอันดับ':'กลับหน้าหลัก'}

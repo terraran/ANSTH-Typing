@@ -6,7 +6,9 @@
 //   • Accuracy: under 95 % the boss can't be caught (⭐⭐⭐ needs 95 %), under 90 % it pulls far ahead (0 stars).
 //   • Start: the boss talks (off screen), dashes in from behind and overtakes to the far end, "พร้อม… เริ่ม!", then typing opens.
 //   • The boss throws something now and then — a quick-time event, different per boss (bosses.js `qte`); the scene
-//     slows, typing and the clock pause for the whole window, and failing is only a look (nothing is taken off):
+//     slows, typing and the clock pause for the whole window. Failing one costs a heart (HEARTS = 10, chip in the
+//     top strip; one QTE = one heart, crows included); out of hearts = lost on the spot: the 0-star ending plays and
+//     App (onLose) ends the run — 0 stars, no gems, no high score, not sent to the sheet. The QTEs:
 //       'rock'  (stage 1) a big Space key: Space in time = jump, too late = trip
 //       'crows' (stage 2) crows fly in on the boss music's beat, each with a key on a rhythm track: press it as it
 //               reaches the ring; a missed crow pecks the hero; 2+ misses = the whole flock mobs the hero
@@ -67,6 +69,12 @@ const FIRE_PAL = { r: '#d4361c', o: '#ff8a1f', y: '#ffe36b' };
 const RT_SPEED = 300, RT_HIT = 93, RT_PERFECT = .08, RT_OK = .2, RT_LATE = .3;   // (Nov 2026: eased — young players never made it)
 const RT_MISSES = 2;                                    // crows a player may miss and still pass
 const CHASE_H = 132;
+// hearts (Dec 2026): a failed QTE costs one; none left = lost. Code-drawn, 7×6 px at ×2 (mock .claude/mock/boss-hearts.html)
+const HEARTS = 10;
+const HEART = ['.kk.kk.', 'kwrkrrk', 'krrrrrk', '.krrrk.', '..krk..', '...k...'];
+let heartImgs = null;                                    // [full, empty] data URLs, made once
+const heartArt = () => heartImgs || (heartImgs = [{ k: '#2a1414', r: '#e23b3b', w: '#ffd0c8' }, { k: '#2a1414', r: '#5a4a52', w: '#5a4a52' }]
+  .map(pal => pixelArt(HEART, 2, pal).toDataURL()));
 const MASH_NEED = 5, MASH_SECS = 2.2;
 const DIVE_SECS = 2.4, DIVE_HIT = 1.2, DIVE_SAFE = 1.5;   // window · the tail reaches the hero · it has passed
 const SEQ_SECS = 2.2;
@@ -120,6 +128,16 @@ const CSS = `
 .bc-ptr-tag i{font-style:normal;color:#FFC23D;font-size:22px;line-height:.9;text-shadow:0 2px 0 ${INK},1px 0 0 ${INK},-1px 0 0 ${INK}}
 .bc-acc.warn{animation:bcAccPulse .9s ease-in-out infinite}
 @keyframes bcAccPulse{50%{background:#C0392B;color:#fff;transform:scale(1.08)}}
+.bc-hearts{display:inline-flex;align-items:center;gap:1px;padding:5px 5px;flex:none}
+.bc-hearts img{display:block;width:14px;height:12px;image-rendering:pixelated}
+.bc-hearts img.lose{animation:bcHeartPop .45s ease-out}
+@keyframes bcHeartPop{30%{transform:scale(1.8) rotate(-12deg)}60%{transform:scale(.8) rotate(8deg)}}
+.bc-hearts.low img.full{animation:bcHeartBeat .55s ease-in-out infinite alternate}
+@keyframes bcHeartBeat{to{transform:scale(1.2)}}
+.bc-hearts.hit{animation:bcHeartShake .3s}
+@keyframes bcHeartShake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.bc-hurt{position:absolute;inset:0;pointer-events:none;z-index:8;box-shadow:inset 0 0 40px 10px rgba(226,59,59,.7);opacity:0;transition:opacity .25s}
+.bc-hurt.on{opacity:1;transition:opacity .05s}
 .bc-rage{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;
   background:radial-gradient(ellipse at 70% 60%,rgba(255,60,20,0),rgba(220,30,10,.38));mix-blend-mode:multiply}
 .bc-lines{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;
@@ -156,6 +174,7 @@ const CSS = `
 .bc-cue{font-weight:700;font-size:56px;color:#FFE08A;white-space:nowrap;
   text-shadow:0 4px 0 ${INK},3px 0 0 ${INK},-3px 0 0 ${INK},0 -3px 0 ${INK}}
 .bc-cue.go{color:#9BE39A;font-size:72px}
+.bc-cue.ko{color:#FF6B5A;font-size:64px}
 .bc-qte-key.held{background:linear-gradient(#9fd8ff,#4aa3e0);transform:translateY(5px);box-shadow:0 3px 0 ${INK},0 0 0 6px rgba(255,255,255,.55),0 0 30px 8px rgba(80,170,230,.8)}
 .bc-qte.on .bc-qte-key.held{animation:none}
 .bc-qte-track{position:relative}
@@ -259,7 +278,7 @@ function BossTalk({ boss, talk, big, rect }) {
 // props: boss (bosses.js), world (lanes.js), cfg (character), height (lane px), big (tall screen),
 //   total (secs), target (stage wpm), net (stage 9 net words), startTime, endTime, keys (correct keypresses),
 //   pos, errors, overlay (element the dialogue covers), onTalking(bool: typing must wait), onRage(bool),
-//   onPause(ms: a QTE window to take off the clock), onBoost(score multiplier: 1 / 2…5), onDone()
+//   onPause(ms: a QTE window to take off the clock), onBoost(score multiplier: 1 / 2…5), onLose() (out of hearts), onDone()
 export function BossChase(props) {
   // The chase scene is taller than the practice lane (84 / 100) so big and flying bosses fit inside it:
   // CHASE_H at every screen size; the text box above the keyboard gives up the room (lab 1366×657: 3 → 2 lines,
@@ -278,7 +297,9 @@ export function BossChase(props) {
   const [qteWord, setQteWord] = useState('');           // dive: the line under the key changes as the tail comes
   const [diveHeld, setDiveHeld] = useState(false);
   const [qteSeq, setQteSeq] = useState(null);           // seq: { keys, i, bad }
-  const [cue, setCue] = useState(null);                // { text, go } — "พร้อม…" / "เริ่ม!"
+  const [cue, setCue] = useState(null);                // { text, go, ko } — "พร้อม…" / "เริ่ม!" / "หัวใจหมด!"
+  const [hearts, setHearts] = useState(HEARTS);
+  const heartsRef = useRef(null), hurtRef = useRef(null);
   const qteBarRef = useRef(null);
   const stompRef = useRef(null), stompNRef = useRef(null), multRef = useRef(null), multTxtRef = useRef(null), multBarRef = useRef(null), tick2Ref = useRef(null);
   const [host, setHost] = useState(null);
@@ -362,9 +383,8 @@ export function BossChase(props) {
       qte: null, owe: 0, oweStart: 0, block: null, taunted: false, crows: [], lastPeck: 0, wiggle: 0, dip: 0, water: 0, tail0: -99,
       laps: 0, lapBase: 0, lapNeed: 0, newLap: false, mult: 1, boostUntil: 0, boosted: false, stomp: null, flash: 0,
       end: null, endAt: 0, hold: false, talked: false, boom: false, finished: false, parts: [], bubbles: [],
-      lastOk: -9e9, lastErr: -9e9, hist: [], cam: 0, vel: 0, legT: 0, now: 0, rage: false,
-    };
-    const lay = (world && world.layers || []).map(l => {
+      lastOk: -9e9, lastErr: -9e9, hist: [], cam: 0, vel: 0, legT: 0, now: 0, rage: false, hearts: HEARTS, lost: false,
+    };    const lay = (world && world.layers || []).map(l => {
       const el = document.createElement(l.x == null ? 'div' : 'img');
       el.style.cssText = 'position:absolute;left:0;image-rendering:pixelated;will-change:transform;height:' + l.h + 'px;bottom:' + (l.y || 0) + 'px';
       if (l.x == null) { el.style.backgroundImage = 'url(' + l.src + ')'; el.style.backgroundRepeat = 'repeat-x'; el.style.width = '4000px'; }
@@ -433,7 +453,7 @@ export function BossChase(props) {
       const mins = (p.endTime - p.startTime) / 60000;
       const acc = (p.pos + p.errors) > 0 ? Math.round(p.pos / (p.pos + p.errors) * 100) : 100;
       const wpm = mins > 0 ? (p.net ? Math.max(0, p.keys / 4 - p.errors) : p.keys / 4) / mins : 0;
-      const stars = p.startTime ? lessonStars(wpm, acc, p.target) : 0;
+      const stars = p.startTime && !st.lost ? lessonStars(wpm, acc, p.target) : 0;   // out of hearts = lost, whatever the speed
       st.phase = 'end'; st.end = stars; st.endAt = st.now; st.obs = []; st.vel = 0;
       if (st.qte) { st.qte = null; setQteView(null); bossMood({ under: false, tangle: false }); }
       clearNotes(); st.crows.forEach(c => { c.state = 'leave'; });
@@ -468,7 +488,20 @@ export function BossChase(props) {
       st.owe += Date.now() - q.wall0; st.oweStart = live.current.startTime;
       live.current.onPause && live.current.onPause(Date.now() - q.wall0);   // App moves startTime on by the window
       setQteView(result); clearTimeout(qteTimer); qteTimer = setTimeout(() => setQteView(null), qteKind === 'crows' ? 1000 : 650);
-      if (st.phase === 'chase') pointNext();
+      if (result === 'miss' && st.phase === 'chase') loseHeart();
+      if (st.phase === 'chase' && !st.lost) pointNext();
+    }
+    // a failed QTE costs a heart: it pops, the chip shakes, the scene flashes red · none left = lost on the spot
+    let hurtTimer = 0;
+    function loseHeart() {
+      st.hearts = Math.max(0, st.hearts - 1); setHearts(st.hearts);
+      const box = heartsRef.current;
+      if (box) { box.classList.remove('hit'); void box.offsetWidth; box.classList.add('hit'); }
+      if (hurtRef.current) { hurtRef.current.classList.add('on'); clearTimeout(hurtTimer); hurtTimer = setTimeout(() => hurtRef.current && hurtRef.current.classList.remove('on'), 200); }
+      if (st.hearts > 0) return;
+      st.lost = true; st.ptrUntil = 0;
+      setCue({ text: 'หัวใจหมด!', ko: true }); setTimeout(() => setCue(c => c && c.ko ? null : c), 1600);
+      live.current.onLose && live.current.onLose();     // App sets endTime → next frame finish() plays the 0-star ending
     }
     const jump = () => { st.jump = { t: 0, len: .55, hgt: (height < 90 ? 30 : 34) + 6 }; sfx('jump'); };
     st.dodge = () => {                                 // rock: Space in time = jump
@@ -734,10 +767,11 @@ export function BossChase(props) {
         } else st.bossX += (want - st.bossX) * Math.min(1, dt * 2.5);
       }
 
-      // rocks: one at a time — first ~8 s in, then every 15–20 s (≈10 s in rage); none in the last 5 s
+      // rocks: one at a time — first ~8 s in, then every 8–10 s (6.5–8 s in rage; Dec 2026, was 15–20 / 9–11 — with
+      // 10 hearts a 2-minute chase now throws ~12, so running out is possible); none in the last 5 s
       // (thrown even when the boss is close, so a fast typist still gets the QTE)
       const chaseSecs = ran;
-      if (st.phase === 'chase' && !st.stomp && !st.qte && p.startTime && chaseSecs > st.nextObs && timeLeft > 5 && st.bossX - st.heroX > 70
+      if (st.phase === 'chase' && !st.lost && !st.stomp && !st.qte && p.startTime && chaseSecs > st.nextObs && timeLeft > 5 && st.bossX - st.heroX > 70
           && !st.obs.some(o => o.state === 'roll' || o.state === 'hold') && !st.crows.length && !st.trip) {
         if (qteKind === 'crows') startCrows();         // crows come straight away (the track shows them coming)
         else if (qteKind === 'dive') startDive();      // so does the tail (the window starts with the water rising)
@@ -746,7 +780,7 @@ export function BossChase(props) {
           st.obs.push({ kind: qteKind, x: st.bossX - bw / 2, rot: 0, state: 'roll', vy: 0, y: air ? 36 : 0, t: 0, air });
           if (qteKind === 'roots') sfx('root');
         }
-        st.nextObs = chaseSecs + (rage ? 9 + Math.random() * 2 : 15 + Math.random() * 5);
+        st.nextObs = chaseSecs + (rage ? 6.5 + Math.random() * 1.5 : 8 + Math.random() * 2);
         bubble(rage ? boss.taunts.throwRage : boss.taunts.throw, 700);
       }
       if (st.qte) st.qte.t += dt;
@@ -990,8 +1024,14 @@ export function BossChase(props) {
       <div ref={sceneRef} style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: world ? world.sky : '#8ED4E4' }}/>
       <div ref={linesRef} className="bc-lines"/>
       <div ref={rageRef} className="bc-rage"/>
+      <div ref={hurtRef} className="bc-hurt"/>
       <div className="bc-top">
         <span ref={clockRef} className="bc-chip bc-clock">0:00</span>
+        {/* hearts: a failed QTE costs one (the one that just went pops), the last 3 beat */}
+        <span ref={heartsRef} className={'bc-chip bc-hearts' + (hearts > 0 && hearts <= 3 ? ' low' : '')} title={'หัวใจ ' + hearts + '/' + HEARTS + ' — พลาดตอนบอสโยนของ เสีย 1 ดวง หมด = แพ้'}
+          aria-label={'หัวใจเหลือ ' + hearts + ' จาก ' + HEARTS}>
+          {Array.from({ length: HEARTS }, (_, i) => <img key={i + (i === hearts ? '-x' : '')} src={heartArt()[i < hearts ? 0 : 1]} alt=""
+            className={i < hearts ? 'full' : i === hearts ? 'lose' : ''}/>)}</span>
         <div className="bc-bar" aria-label="ระยะห่างกับบอส">
           <div ref={fillRef} className="bc-fill"/>
           <div ref={whyRef} className="bc-why" aria-live="polite"/>
@@ -1053,7 +1093,7 @@ export function BossChase(props) {
         <div ref={rtLaneRef} className="bc-rt-lane"><div ref={rtRingRef} className="bc-rt-ring"/></div>
         <div ref={rtJudgeRef} className="bc-rt-judge"/>
       </div>}
-      <div className={'bc-cue' + (cue ? ' show' + (cue.go ? ' go' : '') : '')} style={{ top: height + 30 }} aria-live="assertive">{cue && cue.text}</div>
+      <div className={'bc-cue' + (cue ? ' show' + (cue.go ? ' go' : '') + (cue.ko ? ' ko' : '') : '')} style={{ top: height + 30 }} aria-live="assertive">{cue && cue.text}</div>
       {talk && ReactDOM.createPortal(<BossTalk boss={boss} talk={talk} big={big} rect={host}/>, document.body)}
     </div>
   );

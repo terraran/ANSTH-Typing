@@ -521,6 +521,21 @@ export function ThaiTypingApp() {
     }
   }, [roomPlayers, roomInfo, presTick, screen, roomCode, isHost]);
 
+  // What the race screens show: in Battle Royale a player the storm has surely caught is shown
+  // eliminated even if their own device stopped updating (hidden / throttled tab) — see playerState.
+  const shownPlayers = useMemo(() => {
+    if (!roomPlayers || roomInfo?.type!=='royale') return roomPlayers;
+    const sNow = Date.now()+serverTimeOffset;
+    let changed = false;
+    const out = {};
+    Object.entries(roomPlayers).forEach(([k,p]) => {
+      const caught = p && !p.isSpectator && p.status!=='eliminated' && playerState(p,'royale',sNow,roomInfo)==='eliminated';
+      out[k] = caught ? {...p,status:'eliminated',lives:0} : p;
+      if (caught) changed = true;
+    });
+    return changed ? out : roomPlayers;
+  }, [roomPlayers, roomInfo, presTick, serverTimeOffset]);
+
   // Race over for me (finished / eliminated / results): nothing happens on disconnect any more.
   useEffect(() => {
     if (!roomCode) return;
@@ -626,11 +641,13 @@ export function ThaiTypingApp() {
       const elapsedMs = Date.now()-startTime;
       const tick = Math.floor(elapsedMs/ZONE_TICK);
       if (tick<=0 || tick<=lastZoneDrainTickRef.current) return;
+      // A hidden tab may run this only once a minute: count every tick missed since the last run.
+      let hits=0;
+      for (let t=Math.max(1,lastZoneDrainTickRef.current+1); t<=tick; t++)
+        if (zonePosAt(t*ZONE_TICK/1000,totalChars)-stateRef.current.pos>ZONE_GAP) hits++;
       lastZoneDrainTickRef.current=tick;
-      const boundary = getZonePos(startTime,totalChars);
-      const outside = boundary-stateRef.current.pos>ZONE_GAP;
-      if (!outside || plRef.current<=0) return;
-      const newLives = Math.max(0,plRef.current-1);
+      if (!hits || plRef.current<=0) return;
+      const newLives = Math.max(0,plRef.current-hits);
       setPlayerLives(newLives); plRef.current=newLives;
       fbUpdatePlayer(rcRef.current,myRoomName.current||snRef.current||'Player',{lives:newLives});
       if (newLives===0) fbUpdatePlayer(rcRef.current,myRoomName.current||snRef.current||'Player',{status:'eliminated'});
@@ -653,8 +670,9 @@ export function ThaiTypingApp() {
       if (idle < AFK_WARN_MS) { setAfkLeft(null); return; }
       const due = idle < AFK_FIRST_MS ? 0 : 1+Math.floor((idle-AFK_FIRST_MS)/AFK_REPEAT_MS);
       if (due > afkHitsRef.current) {
+        const hits = due-afkHitsRef.current;   // more than 1 when a hidden tab ran late
         afkHitsRef.current = due;
-        const newLives = Math.max(0,plRef.current-1);
+        const newLives = Math.max(0,plRef.current-hits);
         setPlayerLives(newLives); plRef.current=newLives;
         fbUpdatePlayer(rcRef.current,myRoomName.current||snRef.current||'Player',{lives:newLives});
         if (newLives===0) {
@@ -1185,7 +1203,7 @@ export function ThaiTypingApp() {
   useEffect(() => {
     if (!roomCode || roomType!=='royale' || !brOver || brFinal) return;
     const t=setTimeout(()=>{
-      const order=brOrder(roomPlayersRef.current,Date.now()+serverTimeOffsetRef.current);
+      const order=brOrder(roomPlayersRef.current,Date.now()+serverTimeOffsetRef.current,roomInfoRef.current);
       setBrFinal(order);
       const uid=currentFirebaseUid();
       const i=order.findIndex(([k,p])=>k===uid||p.uid===uid);
@@ -1251,7 +1269,7 @@ export function ThaiTypingApp() {
                 recordMatch({result:'lose',oppName:rv?.name||'',oppClass:rv?.cls||'',
                   myScore:scoreRef.current,oppScore:Number(rv?.score)||0,note:'left'});
               } else {
-                const order=brOrder({...players,[uid]:{...me,...upd}},Date.now()+serverTimeOffsetRef.current);
+                const order=brOrder({...players,[uid]:{...me,...upd}},Date.now()+serverTimeOffsetRef.current,info);
                 const i=order.findIndex(([k])=>k===uid);
                 if (i>=0) recordMatch({result:'lose',place:i+1,players:order.length,note:forfeit?'left':'eliminated'});
               }
@@ -1790,7 +1808,7 @@ export function ThaiTypingApp() {
             {/* Eliminated banner — student keeps typing for practice */}
             {isEliminated&&(
               <DeadScreen
-                standings={roomPlayers||{}}
+                standings={shownPlayers||{}}
                 onLeave={requestLeave}
                 onSpectate={()=>setScreen('host-dashboard')}
               />
@@ -1799,7 +1817,7 @@ export function ThaiTypingApp() {
             {roomType==='1v1'&&roomCode&&(
               <OneVsOneHud
                 roomCode={roomCode}
-                roomPlayers={roomPlayers}
+                roomPlayers={shownPlayers}
                 myName={myRoomName.current||studentName||'ผู้เล่น1'}
                 pos={pos}
                 totalChars={totalChars}
@@ -1813,7 +1831,7 @@ export function ThaiTypingApp() {
             {roomType==='royale'&&roomCode&&(
               <BattleRoyaleHud
                 roomCode={roomCode}
-                roomPlayers={roomPlayers}
+                roomPlayers={shownPlayers}
                 myName={myRoomName.current||studentName||'ผู้เล่น1'}
                 pos={pos}
                 totalChars={totalChars}
@@ -1985,7 +2003,7 @@ export function ThaiTypingApp() {
           roomType==='royale'&&brOver ? (
             <BattleRoyaleResults
               roomCode={roomCode}
-              roomPlayers={roomPlayers}
+              roomPlayers={shownPlayers}
               rows={brFinal}
               sOffset={serverTimeOffset}
               onBack={handleLeaveRoom}
@@ -2000,7 +2018,7 @@ export function ThaiTypingApp() {
           ) : (
             <HostDashboard
               roomCode={roomCode}
-              roomPlayers={roomPlayers}
+              roomPlayers={shownPlayers}
               roomType={roomType}
               zoneWpm={zoneWpm}
               zonePos={zonePos}
@@ -2032,7 +2050,7 @@ export function ThaiTypingApp() {
             saveStatus={saveStatus} saveError={saveError} studentName={studentName}
             ghostData={ghostData} newRecord={newRecord}
             roomCode={roomCode} roomType={roomType}
-            roomPlayers={roomPlayers} myName={myRoomName.current||studentName||'ผู้เล่น1'}
+            roomPlayers={shownPlayers} myName={myRoomName.current||studentName||'ผู้เล่น1'}
             bestCombo={bestCombo}
             score={score} maxScore={maxScore} isTest={!!activeTest}
             testBoard={testBoard}

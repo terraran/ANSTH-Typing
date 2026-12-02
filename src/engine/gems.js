@@ -25,8 +25,9 @@ export const REPLAYS_PER_DAY = 3;
 export const LESSON_BONUS = 300;
 const BONUS_FLAG = 'lessonBonus|2612';
 export const WEEKLY_GEMS = { join: 50, best: 50, place: [1000, 750, 500, 300, 300, 300, 300, 300, 300, 300] };
-export const RACE_GEMS = { win: 50, first: 100, other: 50, teacherTop: 300, teacher: 100 };
-export const BR_PER_DAY = 3, SAME_OPP_PER_DAY = 3;
+export const RACE_GEMS = { win: 50, first: 100, teacherTop: 300, teacher: 100 };
+// Battle Royale outside a teacher room: only 1st place earns, once a day.
+export const BR_PER_DAY = 1, SAME_OPP_PER_DAY = 3;
 export const HW_GEMS = { pass: 200, star: 50 };
 export const stageMult = stage => 1 + 0.125 * (Math.max(1, Number(stage) || 1) - 1);
 export const lessonBonus = stage => Math.round(LESSON_BONUS * stageMult(stage));
@@ -95,8 +96,9 @@ export function raceGems({ type, result, place, teacherRoom = false, opp = '', d
   let line;
   if (type === 'royale' && teacherRoom) line = { kind: 'teacherPlace', place, amount: place >= 1 && place <= 3 ? RACE_GEMS.teacherTop : RACE_GEMS.teacher };
   else if (type === 'royale') {
-    if ((day.br || 0) >= BR_PER_DAY) line = { kind: 'brCap', amount: 0, max: BR_PER_DAY };
-    else { day.br = (day.br || 0) + 1; line = { kind: 'place', place, amount: place === 1 ? RACE_GEMS.first : RACE_GEMS.other, n: day.br, max: BR_PER_DAY }; }
+    if (place !== 1) line = { kind: 'brLose', place, amount: 0 };
+    else if ((day.br || 0) >= BR_PER_DAY) line = { kind: 'brCap', amount: 0, max: BR_PER_DAY };
+    else { day.br = (day.br || 0) + 1; line = { kind: 'place', place, amount: RACE_GEMS.first }; }
   } else {
     const n = day.opp[opp] = (day.opp[opp] || 0) + 1;
     if (n > SAME_OPP_PER_DAY) line = { kind: 'sameOpp', amount: 0, max: SAME_OPP_PER_DAY };
@@ -124,8 +126,9 @@ export function lineText(l) {
     case 'draw':    return 'เสมอ 1v1 — ชนะถึงได้เพชร';
     case 'lose':    return 'แพ้ 1v1 — ชนะถึงได้เพชร สู้ใหม่นะ!';
     case 'sameOpp': return `แข่งกับเพื่อนคนนี้ครบ ${l.max} รอบวันนี้แล้ว — ลองท้าเพื่อนคนอื่นดูสิ!`;
-    case 'place':   return l.place === 1 ? `🥇 Battle Royale อันดับ 1! (รอบที่ ${l.n} จาก ${l.max} วันนี้)` : `Battle Royale อันดับ ${l.place} (รอบที่ ${l.n} จาก ${l.max} วันนี้)`;
-    case 'brCap':   return `วันนี้ได้เพชรจาก Battle Royale ครบ ${l.max} รอบแล้ว — พรุ่งนี้ได้อีก`;
+    case 'place':   return '🥇 Battle Royale อันดับ 1! (ได้เพชรวันละครั้ง)';
+    case 'brCap':   return 'วันนี้ได้เพชรจากการชนะ Battle Royale แล้ว — พรุ่งนี้ได้อีก';
+    case 'brLose':  return `Battle Royale อันดับ ${l.place} — ได้เพชรเฉพาะอันดับ 1 (วันละครั้ง)`;
     case 'teacherPlace': return l.place >= 1 && l.place <= 3 ? `🔑 ห้องครู · ติดอันดับ ${l.place}!` : `🔑 ห้องครู · แข่งจนจบ (อันดับ ${l.place})`;
     case 'hwPass':  return '📒 ส่งการบ้านผ่าน';
     case 'hwStars': return l.prev ? `${st(l.prev)} → ${st(l.stars)} ดาวการบ้านเพิ่ม` : `${st(l.stars)} ดาวการบ้าน (ดาวละ ${HW_GEMS.star})`;
@@ -133,7 +136,7 @@ export function lineText(l) {
     default:        return '';
   }
 }
-export const isNote = l => !l.amount && ['cap', 'zero', 'brCap', 'sameOpp', 'lose', 'draw', 'rankLater', 'hwDone'].includes(l.kind);
+export const isNote = l => !l.amount && ['cap', 'zero', 'brCap', 'brLose', 'sameOpp', 'lose', 'draw', 'rankLater', 'hwDone'].includes(l.kind);
 
 // ── Stand-in wallet on this device (edition.json "shop": "demo" — local testing only, never on the site) ──
 const LS = 'gemDemo';

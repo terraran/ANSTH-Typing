@@ -3,7 +3,7 @@
 // Mock: .claude/mock/shop.html
 import { SHOP_PRICES, SHOP_REWARDS, SHOP_SOON, itemKey, ownsLook, priceOf, rewardOf, unownedKeys } from '../data/shop';
 import { XMAS } from '../data/season';
-import { BR_PER_DAY, FIRST_GEMS, HW_GEMS, RACE_GEMS, REPLAYS_PER_DAY, SAME_OPP_PER_DAY, WEEKLY_GEMS, lessonBonus } from '../engine/gems';
+import { FIRST_GEMS, HW_GEMS, RACE_GEMS, REPLAYS_PER_DAY, SAME_OPP_PER_DAY, WEEKLY_GEMS, lessonBonus } from '../engine/gems';
 import { Gem, fmtGems } from '../ui/gems';
 import { PxButton, Sprite, useShortScreen } from '../ui/pixel';
 
@@ -277,7 +277,7 @@ function ShopModal({ kind, trying, gems, draft, saved, busy, onClose, onBuy }) {
               {row(`อันดับ 4–${WEEKLY_GEMS.place.length} ในห้อง`, `${WEEKLY_GEMS.place[3]}`)}
               {row('🏁 แข่ง (ต้องแข่งจนจบ)', '', true)}
               {row(`1v1 ชนะ (กับเพื่อนคนเดิม ${SAME_OPP_PER_DAY} รอบ/วัน)`, `${RACE_GEMS.win}`)}
-              {row(`Battle Royale อันดับ 1 · อื่น ๆ (${BR_PER_DAY} รอบ/วัน)`, `${RACE_GEMS.first} · ${RACE_GEMS.other}`)}
+              {row('Battle Royale อันดับ 1 (วันละครั้ง)', `${RACE_GEMS.first}`)}
               {row('🔑 ห้องครู: อันดับ 1–3 · แข่งจนจบ', `${RACE_GEMS.teacherTop} · ${RACE_GEMS.teacher}`)}
             </tbody></table>
             <PxButton onClick={onClose} autoFocus style={{ width: '100%', minHeight: 46, fontSize: 16 }}>เข้าใจแล้ว</PxButton>

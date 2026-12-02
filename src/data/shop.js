@@ -11,7 +11,8 @@ const PRICE = { small: 200, hat: 500, outfit: 1500 };
 const each = (key, ids, price) => Object.fromEntries(ids.map(id => [key + ':' + id, price]));
 export const SHOP_PRICES = {
   ...each('body', ['rpg_warrior', 'rpg_archer', 'rpg_mage', 'rpg_rogue', 'rpg_cleric', 'rpg_fighter', 'rpg_bard',
-    'rpg_thaiwar', 'rpg_knight', 'rpg_samurai', 'rpg_viking', 'rpg_chinese'], PRICE.outfit),
+    'rpg_thaiwar', 'rpg_knight', 'rpg_samurai', 'rpg_viking', 'rpg_chinese',
+    'rpg_thairoyal', 'rpg_jproyal', 'rpg_euroyal', 'rpg_arroyal', 'rpg_mongol', 'rpg_roman'], PRICE.outfit),
   ...each('hairColor', ['mint', 'sky', 'snow', 'gold', 'lava', 'galaxy'], PRICE.small),
   ...each('shoes', ['orange', 'purple', 'pink', 'neon', 'gold'], PRICE.hat),
   ...each('socks', ['yellow', 'red', 'purple', 'lime'], PRICE.small),

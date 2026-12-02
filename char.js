@@ -9,7 +9,7 @@
   const h = React.createElement;
   const { useState, useEffect, useRef } = React;
   const BASE = 'assets/char/';
-  const VER = '12';               // bump after replacing any asset file (cache-busting)
+  const VER = '13';               // bump after replacing any asset file (cache-busting)
   const TF = "'Noto Sans Thai Looped','Sarabun','Noto Sans Thai',sans-serif";
 
   // ── Choices ─────────────────────────────────────────────────
@@ -49,9 +49,14 @@
     // Round 2 (Dec 2026, warriors of the world; each pairs with a hat already in the shop: mongkol, knight, kabuto, viking, chinese)
     ['thaiwar', 'นักรบไทยโบราณ'], ['knight', 'อัศวิน'], ['samurai', 'ซามูไร'], ['viking', 'ไวกิ้ง'], ['chinese', 'นักรบจีน'],
     // Snow festival reward (beat the lead reindeer, src/data/xmasEvent.js) — sold after 2 Jan (src/data/shop.js)
-    ['xmas', 'ชุดคริสต์มาส']];
-  const RPG_BODIES = RPG_OUTFITS.flatMap(([k, name]) => ['boy', 'girl'].map(gender =>
-    ({ id: 'rpg_' + k + '_' + gender, name, sheet: 'outfit_' + k + '_' + gender, outfit: k, gender, shop: true, socks: 'black', shoes: 'black' })));
+    ['xmas', 'ชุดคริสต์มาส'],
+    // Round 2b (Dec 2026): princes / princesses (a third entry = the girl's name) + two more warriors; hats already in the shop:
+    // chada/ratklao, kanzashi, crown/tiara, turban/veil, mongol, roman
+    ['thairoyal', 'เจ้าชายไทย', 'เจ้าหญิงไทย'], ['jproyal', 'เจ้าชายญี่ปุ่น', 'เจ้าหญิงญี่ปุ่น'],
+    ['euroyal', 'เจ้าชายยุโรป', 'เจ้าหญิงยุโรป'], ['arroyal', 'เจ้าชายอาหรับ', 'เจ้าหญิงอาหรับ'],
+    ['mongol', 'นักรบมองโกล'], ['roman', 'นักรบโรมัน']];
+  const RPG_BODIES = RPG_OUTFITS.flatMap(([k, name, girlName]) => ['boy', 'girl'].map(gender =>
+    ({ id: 'rpg_' + k + '_' + gender, name: gender === 'girl' && girlName || name, sheet: 'outfit_' + k + '_' + gender, outfit: k, gender, shop: true, socks: 'black', shoes: 'black' })));
   // The school edition shows its own uniforms + polos; the public edition swaps the school uniforms for the
   // government ones (useOutfits). sanitize() only accepts the edition's own list.
   const ALL_BODIES = [...SCHOOL_BODIES, ...GOV_BODIES, ...RPG_BODIES];

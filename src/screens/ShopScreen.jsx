@@ -8,6 +8,16 @@ import { Gem, fmtGems } from '../ui/gems';
 import { PxButton, Sprite, useShortScreen } from '../ui/pixel';
 import { Loading } from '../ui/Loading';
 
+// Trying an item on. An outfit of the other gender also brings that gender's hair when the current hair is the other
+// gender's (m… / f… styles, buzz counts as a boy's) — so a girl card looks like a girl; the hairstyle tab can change it back.
+const isGirlHair = h => /^f\d/.test(h || '');
+function lookOf(d, it) {
+  if (it.k !== 'body') return { [it.k]: it.id };
+  const girl = CharKit.genderOf(it.id) === 'girl';
+  const same = girl === (CharKit.genderOf(d.body) === 'girl');          // same gender as now: the hair is the player's choice
+  return { body: it.id, hair: same || girl === isGirlHair(d.hair) ? d.hair : girl ? 'f02_ponytail' : 'm01_neat' };
+}
+
 const { useEffect, useLayoutEffect, useMemo, useRef, useState } = React;
 const h = React.createElement;
 
@@ -33,6 +43,8 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
   const [draft, setDraft] = useState(saved);
   const [cat, setCat] = useState('hat');
   const [filter, setFilter] = useState('all');
+  // Outfit tab: show the boy or the girl version (teacher, 2 Dec 2026). null = the character's own; one purchase owns both.
+  const [sex, setSex] = useState(null);
   const [page, setPage] = useState(0);
   const [anim, setAnim] = useState('idle');
   const [modal, setModal] = useState(null);          // null | 'confirm' | 'bought' | 'how'
@@ -49,16 +61,18 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
 
   // Items of this tab: what you wear now, then things to buy (cheapest first), then what you have; "coming soon" at the end.
   const items = useMemo(() => {
-    // RPG outfits come in a boy and a girl version: show the one that fits the character now.
-    const gender = CharKit.genderOf(draft.body);
-    let list = CharKit.OPTIONS[cat].filter(o => !o.gender || o.gender === gender)
+    // Outfits come in a boy and a girl version: the outfit tab shows the one picked on its 👦 / 👧 switch
+    // (at first the character's own); other tabs follow the character.
+    const gender = (cat === 'body' && sex) || CharKit.genderOf(draft.body);
+    let list = CharKit.OPTIONS[cat].filter(o => o.gender ? o.gender === gender
+        : cat === 'body' && (o.id === 'boy' || o.id === 'girl') ? o.id === gender : true)   // school uniform too
       .map(o => ({ k: cat, id: o.id, name: nameOf(cat, o.id), price: priceOf(cat, o.id), reward: rewardOf(cat, o.id), own: ownsLook(owned, cat, o.id) }));
     list.sort((a, b) => ((b.id === saved[cat]) - (a.id === saved[cat])) || (a.own - b.own) || (a.price - b.price));
     (SHOP_SOON[cat] || []).forEach(([emoji, name, price]) => list.push({ k: cat, soon: true, emoji, name, price, id: 'soon-' + name }));
     if (filter === 'own') list = list.filter(i => !i.soon && i.own);
     if (filter === 'shop') list = list.filter(i => i.price > 0);
     return list;
-  }, [cat, filter, owned.join(','), saved[cat], CharKit.genderOf(draft.body)]);
+  }, [cat, filter, sex, owned.join(','), saved[cat], CharKit.genderOf(draft.body)]);
 
   // How many cards fit (never scroll): cards at least 138 wide, 112 tall, at most 3 rows.
   useLayoutEffect(() => {
@@ -80,7 +94,7 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
   const pg = Math.min(page, pages - 1);
   const shown = items.slice(pg * per, pg * per + per);
 
-  const pick = it => { if (it.soon) return; setDraft(d => ({ ...d, [it.k]: it.id })); setMsg({ t: '', c: '' }); };
+  const pick = it => { if (it.soon) return; setDraft(d => ({ ...d, ...lookOf(d, it) })); setMsg({ t: '', c: '' }); };
   const save = async () => {
     setBusy(true); setMsg({ t: '💾 กำลังบันทึก...', c: '#6A4A30' });
     try { const c = CharKit.sanitize(draft); await onSave(c); setSaved(c); setMsg({ t: '✅ บันทึกแล้ว!', c: '#2E7D32' }); }
@@ -167,6 +181,11 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13, fontWeight: 700 }}>
           แสดง: {[['all', 'ทั้งหมด'], ['own', 'มีแล้ว'], ['shop', 'ในร้าน']].map(([v, t]) => (
             <button key={v} className={'shop-chip' + (filter === v ? ' on' : '')} onClick={() => { setFilter(v); setPage(0); }}>{t}</button>))}
+          {cat === 'body' && <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
+            ชุดของ: {[['boy', '👦 ชาย'], ['girl', '👧 หญิง']].map(([g, t]) => {
+              const on = (sex || CharKit.genderOf(draft.body)) === g;
+              return <button key={g} className={'shop-chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { setSex(g); setPage(0); }}>{t}</button>;
+            })}</span>}
         </div>
         <div ref={gridRef} className="shop-grid" onKeyDown={onGridKey}
           style={{ gridTemplateColumns: `repeat(${fit.cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${fit.rows}, minmax(0, 1fr))` }}>
@@ -183,7 +202,7 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
                 aria-label={it.name + (eq ? ' ใส่อยู่' : it.own ? '' : ' ราคา ' + it.price + ' เพชร')}>
                 {it.price > 0 && !it.own && <span className="new">ใหม่</span>}
                 <div className="th">
-                  <CharKit.CharCanvas config={{ ...draft, [it.k]: it.id }} crop={thumbCrop} scale={thumbScale} still
+                  <CharKit.CharCanvas config={{ ...draft, ...lookOf(draft, it) }} crop={thumbCrop} scale={thumbScale} still
                     style={{ height: '100%', maxHeight: thumbCrop.h * thumbScale * 1.6, width: 'auto', maxWidth: '100%' }}/>
                 </div>
                 <div className="nm">{it.name}</div>
@@ -252,6 +271,8 @@ function ShopModal({ kind, trying, gems, draft, saved, busy, onClose, onBuy }) {
             <div style={{ fontSize: 18, fontWeight: 800 }}>{cat} {nameOf(trying.k, trying.id)}</div>
             <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 22, color: '#1F5F7A', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Gem size="m"/>{fmtGems(trying.price)}</div>
+            {trying.k === 'body' && /^rpg_[a-z]+_(boy|girl)$/.test(trying.id) && <div style={{ fontSize: 14, fontWeight: 800, color: '#1F5F7A',
+              background: '#E4F6FA', border: '2px dashed #1F5F7A', padding: '3px 10px' }}>✔ ซื้อครั้งเดียว ได้ทั้งแบบชาย 👦 และหญิง 👧</div>}
             <div style={{ fontSize: 13, color: '#6A4A30' }}>เหลือ {fmtGems(gems - trying.price)} เพชร · ซื้อแล้วเก็บไว้ตลอด (ขายคืนไม่ได้)</div>
             <div style={{ display: 'flex', gap: 10, width: '100%' }}>
               <PxButton onClick={onClose} disabled={busy} style={{ flex: 1, minHeight: 46, fontSize: 16 }}>ยังก่อน</PxButton>

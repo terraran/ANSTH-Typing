@@ -37,9 +37,10 @@
 @media (max-height:820px){:root{--fp:8px 12px;--fg:8px;--cp:4px 6px;--hb:36px;--hh:44px;--sb:52px;--hud:76px;--hud-t:96px}}
 html,body{height:100%;overflow:hidden}
 *{box-sizing:border-box;margin:0;padding:0}body{background:var(--c-bg);font-family:'Noto Sans Thai Looped','Sarabun',sans-serif;color:var(--c-t1);transition:background .3s,color .3s;}
+/* first screen, before app.js arrives: the game's name + the shared "กำลังโหลด…" chip (.ld in assets/ui/pixel.css) */
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
-flex-direction:column;gap:12px;font-family:'Noto Sans Thai Looped','Sarabun',sans-serif;font-size:18px;color:#FFF6D8;background:#05638F;z-index:9999}
-#loading span{font-size:40px}
+flex-direction:column;gap:18px;font-family:'Noto Sans Thai Looped','Sarabun',sans-serif;background:linear-gradient(#8ED4E4,#05638F);z-index:9999}
+#loading .boot-name{font-size:40px;font-weight:800;color:#FFE08A;text-shadow:0 4px 0 #3B2416,3px 0 0 #3B2416,-3px 0 0 #3B2416,0 -3px 0 #3B2416}
   /* +points pop-up while typing */
   @keyframes scorePop { 0%{opacity:0;transform:translateY(6px) scale(.8)} 25%{opacity:1;transform:translateY(0) scale(1.15)} 100%{opacity:0;transform:translateY(-14px) scale(1)} }
   .score-pop { display:inline-block; animation:scorePop .9s ease-out forwards; }
@@ -52,7 +53,7 @@ flex-direction:column;gap:12px;font-family:'Noto Sans Thai Looped','Sarabun',san
   .spin { display:inline-block; animation:spin 1s linear infinite; }
 </style>
 </head><body>
-<div id="loading"><span>⌨️</span>กำลังโหลด...</div>
+<div id="loading"><div class="boot-name">คีย์บอร์ดเควส</div><div class="ld" role="status"><span>กำลังโหลด…</span><span class="ld-keys" aria-hidden="true"><i>ฟ</i><i>ห</i><i>ก</i><i>ด</i></span></div></div>
 <div id="root"></div>
 <!-- App code lives in src/ and is bundled into app.js by GitHub Actions (see README.md). -->
 <script src="app.js?v=__BUILD__"></script></body></html>

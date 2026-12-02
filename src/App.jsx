@@ -11,7 +11,8 @@ import { LESSONS, findLesson } from './data/lessons';
 import { stageOf } from './data/curriculum.js';
 import { laneWorld, stillWorld } from './data/lanes';
 import { bossFor } from './data/bosses';
-import { BossChase } from './ui/BossChase';
+import { BossChase, bossPictures } from './ui/BossChase';
+import { preloadImages } from './ui/Loading';
 import { curriculumText, stageTestText } from './engine/curriculumText.js';
 import { RUSH_STARS, emptyProgress, readLocalProgress, stepKey, stepState, writeLocalProgress } from './engine/progress.js';
 import { PenaltyScreen, TestTimer, TextDisplay, TextPager, TimeUpOverlay } from './ui/common';
@@ -271,6 +272,13 @@ export function ThaiTypingApp() {
     const inStage = LESSONS.filter(l => l.curriculum && l.stage === lesson.stage);
     return inStage.length > 0 && inStage[inStage.length - 1].id === lesson.id;
   })();
+  // Fetch this lesson's pictures as soon as it is chosen (steps 1–2 take minutes, so the boss chase / lane are ready
+  // by the time they show). GitHub Pages answers a picture it hasn't cached in 2–3 s, and keeps it in the browser 10 min.
+  useEffect(() => {
+    if (!lesson?.curriculum) return;
+    const w = laneWorld(lesson.stage), b = isBossLesson && bossFor(lesson.stage);
+    preloadImages(b ? bossPictures(b, w) : (w ? w.layers.map(l => l.src) : []), 30000);
+  },[lesson?.id]);
   const musicId = (screen==='countdown' || screen==='mp-lobby' || screen==='host-dashboard' || (screen==='practice' && roomCode)) ? 'race'
     : screen==='practice' ? (activeEvent ? 'xmasRace' : activeTest ? 'race' : activeHw ? 'calm' : !isBossLesson ? 'calm'
         // the boss chase (timed step) plays the stage's orchestral story song when it has one (SONGS in src/ui/orchestra.js)

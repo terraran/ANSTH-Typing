@@ -158,3 +158,20 @@ html.lite .xm-sock{animation:none}
 /* Lobby: a teacher room (Battle Royale made with the teacher's secret word) */
 .gem-teacher{animation:gemTeacher 1.6s ease-in-out infinite}
 @keyframes gemTeacher{50%{transform:scale(1.04)}}
+/* Loading (Dec 2026, mock .claude/mock/loading.html): "กำลังโหลด…" on a paper chip, the home-row keys ฟ ห ก ด pressed
+   one after another underneath. Shown only after 0.3 s (a fast load never flashes it). Same markup in src/ui/Loading.jsx and char.js. */
+.ld{display:inline-flex;flex-direction:column;align-items:center;gap:8px;background:#F5E6BE;color:#3B2416;border:3px solid #3B2416;box-shadow:0 4px 0 #3B2416;
+  padding:8px 16px;font-family:'Noto Sans Thai Looped','Sarabun',sans-serif;font-weight:800;font-size:16px;white-space:nowrap;line-height:1.2;
+  opacity:0;animation:ldIn .2s .3s forwards}
+@keyframes ldIn{to{opacity:1}}
+.ld-keys{display:flex;gap:4px;height:30px;align-items:flex-start}
+.ld-keys i{font-style:normal;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#3B2416;
+  background:linear-gradient(#FFE08A,#FFC23D);border:2px solid #3B2416;border-radius:4px;box-shadow:0 4px 0 #3B2416;animation:ldPress 1.2s steps(1) infinite}
+.ld-keys i:nth-child(2){animation-delay:.3s}.ld-keys i:nth-child(3){animation-delay:.6s}.ld-keys i:nth-child(4){animation-delay:.9s}
+@keyframes ldPress{0%{transform:translateY(4px);box-shadow:0 0 0 #3B2416;background:linear-gradient(#C9F7C0,#7BD67A)}
+  22%{transform:none;box-shadow:0 4px 0 #3B2416;background:linear-gradient(#FFE08A,#FFC23D)}}
+/* the whole page dims while the box is up (teacher, Dec 2026) — for a scene's pictures and a panel's data alike.
+   z 55: over the game, under the boss dialogue (60) and Mr.AT. */
+.ld-cover{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;
+  background:rgba(24,14,8,0);animation:ldDim .2s .3s forwards}
+@keyframes ldDim{to{background:rgba(24,14,8,.55)}}

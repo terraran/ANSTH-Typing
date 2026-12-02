@@ -962,14 +962,24 @@
     const stateRef = useRef(new Map());      // runner id → position / animation state
     const [width, setWidth] = useState(0);
     const keys = runners.map(r => r.id + '=' + keyOf(sanitize(r.cfg) || defaults('boy'))).join(',');
+    // "กำลังโหลด…" over the lane until the runners and the scenery are in (≤ 5 s); once ready it stays ready
+    const [ready, setReady] = useState(false);
+    const readyRef = useRef(false);
 
     // Build sprites only when someone's look changes.
     useEffect(() => {
       let alive = true;
+      const jobs = [];
       optRef.current.runners.forEach(r => {
         if (r.art) return;                     // picture-strip runner (event opponent): no character sprite
-        buildSprite(r.cfg).then(s => { if (alive) spritesRef.current.set(r.id, s); }).catch(() => {});
+        jobs.push(buildSprite(r.cfg).then(s => { if (alive) spritesRef.current.set(r.id, s); }).catch(() => {}));
       });
+      if (!readyRef.current) {
+        const w = optRef.current.world;
+        (w && w.layers || []).forEach(l => jobs.push(loadImg(l.src).catch(() => {})));
+        Promise.race([Promise.all(jobs), new Promise(ok => setTimeout(ok, 5000))])
+          .then(() => { if (alive) { readyRef.current = true; setReady(true); } });
+      }
       return () => { alive = false; };
     }, [keys]);
 
@@ -1196,14 +1206,22 @@
     }, [width, height, isDuel, !!world]);
 
     const canvas = h('canvas', { ref: cvRef, style: { width: (width || 0) + 'px', height: height + 'px', display: 'block', imageRendering: 'pixelated', position: 'relative' } });
-    if (!world) return h('div', { ref: wrapRef, className: props.scene ? 'px-lane' : undefined, style: Object.assign({ width: '100%', overflow: 'hidden' }, style) }, canvas);
+    const cover = !ready && loadingChip();
+    if (!world) return h('div', { ref: wrapRef, className: props.scene ? 'px-lane' : undefined, style: Object.assign({ width: '100%', overflow: 'hidden', position: 'relative' }, style) }, canvas, cover);
     // Scrolling world: one element per layer behind the canvas; follow() only changes their transform.
     return h('div', { ref: wrapRef, style: Object.assign({ width: '100%', overflow: 'hidden', position: 'relative', background: world.sky || '#8ED4E4' }, style) },
       (world.layers || []).map((l, i) => h('div', { key: i, ref: el => { layerRefs.current[i] = el; }, 'aria-hidden': true, style: {
         position: 'absolute', left: 0, bottom: l.y || 0, width: l.x == null ? (width || 0) + l.w * 2 : l.w, height: l.h,
         backgroundImage: 'url(' + l.src + ')', backgroundRepeat: l.x == null ? 'repeat-x' : 'no-repeat', backgroundSize: l.w + 'px ' + l.h + 'px',
         transform: 'translate3d(' + (l.x || 0) + 'px,0,0)' + (l.flip ? ' scaleX(-1)' : ''), willChange: 'transform', pointerEvents: 'none' } })),
-      canvas);
+      canvas, cover);
+  }
+
+  // "กำลังโหลด…" + the keys ฟ ห ก ด pressed in turn — the same markup as src/ui/Loading.jsx (CSS .ld in assets/ui/pixel.css)
+  function loadingChip() {             // over the whole page, dimmed (CSS .ld-cover)
+    return h('div', { className: 'ld-cover' },
+      h('div', { className: 'ld', role: 'status', 'aria-live': 'polite' }, h('span', null, 'กำลังโหลด…'),
+        h('span', { className: 'ld-keys', 'aria-hidden': true }, ['ฟ', 'ห', 'ก', 'ด'].map(k => h('i', { key: k }, k)))));
   }
 
   // ── Phase 3: result stage (win / lose / draw) ───────────────
@@ -1450,7 +1468,7 @@
     if (loadErr) return h('div', { style: { fontFamily: TF, textAlign: 'center', padding: 30 } },
       h('div', { style: { color: '#DC2626', fontWeight: 700, marginBottom: 12 } }, '⚠️ โหลดตัวละครไม่ได้ — ' + loadErr),
       h('button', { onClick: onBack, className: 'px-btn', style: { minHeight: 48, padding: '0 18px', fontFamily: TF, fontSize: 15 } }, '← กลับ'));
-    if (!ready) return h('div', { style: { fontFamily: TF, textAlign: 'center', padding: 40, color: 'var(--c-t3)' } }, 'กำลังโหลดตัวละคร...');
+    if (!ready) return loadingChip();
 
     const column = (from) => h('div', { style: { flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: short ? 6 : 12, justifyContent: 'center' } },
       PICKERS.slice(from, from + 3).map((p, j) => h(PickerRow, { key: p.key, p, cfg, active: row === from + j,

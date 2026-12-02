@@ -34,6 +34,12 @@ import { lessonStars } from '../engine/scoring';
 import { mapKey } from '../engine/keymap';
 import { PX_FONT, TH_FONT } from './pixel';
 import { sfx, beatGrid, audioTime, bossSection, bossMood, chaseMode } from './sound';
+import { Loading, preloadImages } from './Loading';
+
+// every picture the chase shows (boss + this stage's lane): App fetches them when the boss lesson opens, and the
+// scene waits for them (≤ 5 s, "กำลังโหลด…" over it) before the boss starts talking
+export const bossPictures = (boss, world) => [boss.run, boss.runChest, boss.chest, boss.head, ...Object.values(boss.faces || {})]
+  .map(f => f && boss.dir + f).concat((world && world.layers || []).map(l => l.src));
 
 const { useEffect, useRef, useState } = React;
 const INK = '#3B2416';
@@ -299,6 +305,7 @@ export function BossChase(props) {
   const [qteSeq, setQteSeq] = useState(null);           // seq: { keys, i, bad }
   const [cue, setCue] = useState(null);                // { text, go, ko } — "พร้อม…" / "เริ่ม!" / "หัวใจหมด!"
   const [hearts, setHearts] = useState(HEARTS);
+  const [loaded, setLoaded] = useState(false);          // pictures in (or 5 s gone by) → the boss starts talking
   const heartsRef = useRef(null), hurtRef = useRef(null);
   const qteBarRef = useRef(null);
   const stompRef = useRef(null), stompNRef = useRef(null), multRef = useRef(null), multTxtRef = useRef(null), multBarRef = useRef(null), tick2Ref = useRef(null);
@@ -1003,8 +1010,12 @@ export function BossChase(props) {
     // the story song (SONGS in src/ui/orchestra.js) follows: intro → dash → p1 (→ p2 on rage, ↔ stomp) → ending;
     // while the chase is on screen its sound effects are the orchestral ones, with this boss's own laugh
     chaseMode(+((/stage(\d+)/.exec(boss.dir || '') || [])[1]) || 1);
-    if (!live.current.startTime) { bossSection('intro'); say(boss.lines.intro, () => { st.phase = 'dash'; bossSection('dash'); }); }
-    else { st.phase = 'ready'; st.bossX = wrapRef.current.clientWidth - boss.w / 2 - 12; bossSection('p1'); }
+    preloadImages(bossPictures(boss, world)).then(() => {
+      if (!alive) return;
+      setLoaded(true);
+      if (!live.current.startTime) { bossSection('intro'); say(boss.lines.intro, () => { st.phase = 'dash'; bossSection('dash'); }); }
+      else { st.phase = 'ready'; st.bossX = wrapRef.current.clientWidth - boss.w / 2 - 12; bossSection('p1'); }
+    });
 
     return () => {
       alive = false; cancelAnimationFrame(raf);
@@ -1026,6 +1037,7 @@ export function BossChase(props) {
       <div ref={linesRef} className="bc-lines"/>
       <div ref={rageRef} className="bc-rage"/>
       <div ref={hurtRef} className="bc-hurt"/>
+      {!loaded && <Loading/>}
       <div className="bc-top">
         <span ref={clockRef} className="bc-chip bc-clock">0:00</span>
         {/* hearts: a failed QTE costs one (the one that just went pops), the last 3 beat */}

@@ -1,6 +1,7 @@
 import { findLesson } from '../data/lessons';
 import { Stars } from '../ui/common';
 import { INK, PX_FONT, PxButton, Sprite } from '../ui/pixel';
+import { Loading } from '../ui/Loading';
 import { fmtScore, fmtTimeLeft, fmtWeekRange, pctOf, starsFor } from '../engine/scoring';
 
 const { useEffect, useState } = React;
@@ -35,7 +36,7 @@ export function WeeklyBoardScreen({ data, status, onRefresh, onStart, onLoadPast
             <div style={{color:'#DC2626',fontWeight:700,marginBottom:12}}>โหลดกระดานอันดับไม่ได้ — ตรวจสัญญาณแล้วลองใหม่</div>
             <PxButton onClick={onRefresh} style={{fontSize:16}}>↻ โหลดใหม่</PxButton>
           </>
-        : <div style={{color:'var(--c-t3)'}}>กำลังโหลดกระดานอันดับ...</div>}
+        : <Loading/>}
       {back}
     </div>
   );
@@ -178,10 +179,9 @@ export function WeeklyBoardScreen({ data, status, onRefresh, onStart, onLoadPast
           </select>
           {pastId && (()=>{
             const b = pastBoards[pastId];
-            if (!b) return (
-              <div style={{textAlign:'center',padding:14,fontSize:13,color:pastStatus==='error'?'#DC2626':'var(--c-t3)'}}>
-                {pastStatus==='error'?'โหลดไม่ได้ — ลองเลือกใหม่อีกครั้ง':'กำลังโหลด...'}</div>
-            );
+            if (!b) return pastStatus==='error' ? (
+              <div style={{textAlign:'center',padding:14,fontSize:13,color:'#DC2626'}}>โหลดไม่ได้ — ลองเลือกใหม่อีกครั้ง</div>
+            ) : <Loading/>;
             return (
               <div className="px-scroll" style={{background:'var(--c-card)',border:'3px solid '+INK,padding:6,flex:'0 1 auto'}}>
                 {b.top.length ? (

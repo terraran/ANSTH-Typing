@@ -6,6 +6,7 @@ import { XMAS } from '../data/season';
 import { FIRST_GEMS, HW_GEMS, RACE_GEMS, REPLAYS_PER_DAY, SAME_OPP_PER_DAY, WEEKLY_GEMS, lessonBonus } from '../engine/gems';
 import { Gem, fmtGems } from '../ui/gems';
 import { PxButton, Sprite, useShortScreen } from '../ui/pixel';
+import { Loading } from '../ui/Loading';
 
 const { useEffect, useLayoutEffect, useMemo, useRef, useState } = React;
 const h = React.createElement;
@@ -111,7 +112,7 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
     else if (pages > 1) setPage((pg + (j < 0 ? pages - 1 : 1)) % pages);
   };
 
-  if (!ready) return <div style={{ textAlign: 'center', padding: 40, color: 'var(--c-t3)' }}>กำลังโหลดตัวละคร...</div>;
+  if (!ready) return <Loading/>;
   const [thumbCrop, thumbScale] = THUMB()[cat];
   const newCount = k => Object.keys(SHOP_PRICES).filter(key => key.startsWith(k + ':') && !owned.includes(key)).length;
   const sameAsSaved = JSON.stringify(CharKit.sanitize(draft)) === JSON.stringify(saved);

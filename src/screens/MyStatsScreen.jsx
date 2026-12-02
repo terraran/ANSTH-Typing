@@ -1,6 +1,7 @@
 import { backend } from '../edition';
 import { fmtScore } from '../engine/scoring';
 import { INK, PxButton, PxPanel } from '../ui/pixel';
+import { Loading } from '../ui/Loading';
 
 // Delete my account (public edition, Google players only): type ลบ to confirm — it can't be undone.
 function DeleteAccount({ onDeleted }) {
@@ -340,7 +341,7 @@ export function MyStatsScreen({ studentName, classCode, roomName, myCfg, onBack,
       all, avg10:avg(last10), delta:prev10.length?avg(last10)-avg(prev10):null, chrono };
   }, [data]);
 
-  if (loading) return <div style={{textAlign:'center',padding:40,color:'var(--c-t3)',fontFamily:tf}}>กำลังโหลด...</div>;
+  if (loading) return <Loading/>;
   if (!S) return <div style={{textAlign:'center',padding:40,color:'#DC2626',fontFamily:tf}}>โหลดไม่ได้ — ตรวจสัญญาณ</div>;
   const oppChars = data.oppChars||{};
   const games = S.duels.length+S.brs.length;

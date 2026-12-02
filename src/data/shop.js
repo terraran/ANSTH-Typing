@@ -7,12 +7,13 @@ import { EVENT_END, now } from './xmasEvent';
 // A cap is one item for every colour: hatColor is free (only the cap itself is sold).
 
 // Standard prices (teacher, 29 Nov 2026): small things 200 · hats and shoes 500 · outfits 1,500.
-const PRICE = { small: 200, hat: 500, outfit: 1500 };
+// V 1.1.5 (teacher, 2 Dec 2026): the 12 earlier outfits drop to 1,000, no refund for those already bought.
+const PRICE = { small: 200, hat: 500, outfit: 1500, oldOutfit: 1000 };
 const each = (key, ids, price) => Object.fromEntries(ids.map(id => [key + ':' + id, price]));
 export const SHOP_PRICES = {
   ...each('body', ['rpg_warrior', 'rpg_archer', 'rpg_mage', 'rpg_rogue', 'rpg_cleric', 'rpg_fighter', 'rpg_bard',
-    'rpg_thaiwar', 'rpg_knight', 'rpg_samurai', 'rpg_viking', 'rpg_chinese',
-    'rpg_thairoyal', 'rpg_jproyal', 'rpg_euroyal', 'rpg_arroyal', 'rpg_mongol', 'rpg_roman'], PRICE.outfit),
+    'rpg_thaiwar', 'rpg_knight', 'rpg_samurai', 'rpg_viking', 'rpg_chinese'], PRICE.oldOutfit),
+  ...each('body', ['rpg_thairoyal', 'rpg_jproyal', 'rpg_euroyal', 'rpg_arroyal', 'rpg_mongol', 'rpg_roman'], PRICE.outfit),
   ...each('hairColor', ['mint', 'sky', 'snow', 'gold', 'lava', 'galaxy'], PRICE.small),
   ...each('shoes', ['orange', 'purple', 'pink', 'neon', 'gold'], PRICE.hat),
   ...each('socks', ['yellow', 'red', 'purple', 'lime'], PRICE.small),
@@ -24,11 +25,11 @@ export const SHOP_PRICES = {
 
 // Snow festival rewards: won in the reindeer race (src/data/xmasEvent.js). Item → how to get it.
 // The server (Apps Script Shop.gs / Event.gs) puts them in the owned list.
-// After the festival the Santa beard is sold for 200 (teacher, 30 Nov 2026) and the Christmas outfit for 1,500
+// After the festival the Santa beard is sold for 200 (teacher, 30 Nov 2026) and the Christmas outfit for 1,000 (teacher, 2 Dec 2026)
 // (same rule in Shop.gs).
 const AFTER_XMAS = now() >= EVENT_END;
 export const SHOP_REWARDS = AFTER_XMAS ? {} : { 'beard:santa': 'ชนะเรนเดียร์น้อย', 'body:rpg_xmas': 'ชนะเรนเดียร์จ่าฝูง' };
-if (AFTER_XMAS) { SHOP_PRICES['beard:santa'] = PRICE.small; SHOP_PRICES['body:rpg_xmas'] = PRICE.outfit; }
+if (AFTER_XMAS) { SHOP_PRICES['beard:santa'] = PRICE.small; SHOP_PRICES['body:rpg_xmas'] = PRICE.oldOutfit; }
 
 // Shown greyed out as "coming soon" (no art yet): [emoji, name, price]
 export const SHOP_SOON = {};

@@ -23,10 +23,11 @@ export const SHOP_PRICES = {
 
 // Snow festival rewards: won in the reindeer race (src/data/xmasEvent.js). Item → how to get it.
 // The server (Apps Script Shop.gs / Event.gs) puts them in the owned list.
-// After the festival the Santa beard is sold for 200 (teacher, 30 Nov 2026 — same rule in Shop.gs).
+// After the festival the Santa beard is sold for 200 (teacher, 30 Nov 2026) and the Christmas outfit for 1,500
+// (same rule in Shop.gs).
 const AFTER_XMAS = now() >= EVENT_END;
-export const SHOP_REWARDS = AFTER_XMAS ? {} : { 'beard:santa': 'ชนะเรนเดียร์น้อย' };
-if (AFTER_XMAS) SHOP_PRICES['beard:santa'] = PRICE.small;
+export const SHOP_REWARDS = AFTER_XMAS ? {} : { 'beard:santa': 'ชนะเรนเดียร์น้อย', 'body:rpg_xmas': 'ชนะเรนเดียร์จ่าฝูง' };
+if (AFTER_XMAS) { SHOP_PRICES['beard:santa'] = PRICE.small; SHOP_PRICES['body:rpg_xmas'] = PRICE.outfit; }
 
 // Shown greyed out as "coming soon" (no art yet): [emoji, name, price]
 export const SHOP_SOON = {};

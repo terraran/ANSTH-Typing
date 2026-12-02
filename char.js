@@ -9,7 +9,7 @@
   const h = React.createElement;
   const { useState, useEffect, useRef } = React;
   const BASE = 'assets/char/';
-  const VER = '11';               // bump after replacing any asset file (cache-busting)
+  const VER = '12';               // bump after replacing any asset file (cache-busting)
   const TF = "'Noto Sans Thai Looped','Sarabun','Noto Sans Thai',sans-serif";
 
   // ── Choices ─────────────────────────────────────────────────
@@ -47,7 +47,9 @@
   const RPG_OUTFITS = [['warrior', 'นักรบ'], ['mage', 'จอมเวท'], ['archer', 'นักธนู'], ['rogue', 'นักย่อง'],
     ['cleric', 'นักบวช'], ['fighter', 'นักพรต'], ['bard', 'กวี'],
     // Round 2 (Dec 2026, warriors of the world; each pairs with a hat already in the shop: mongkol, knight, kabuto, viking, chinese)
-    ['thaiwar', 'นักรบไทยโบราณ'], ['knight', 'อัศวิน'], ['samurai', 'ซามูไร'], ['viking', 'ไวกิ้ง'], ['chinese', 'นักรบจีน']];
+    ['thaiwar', 'นักรบไทยโบราณ'], ['knight', 'อัศวิน'], ['samurai', 'ซามูไร'], ['viking', 'ไวกิ้ง'], ['chinese', 'นักรบจีน'],
+    // Snow festival reward (beat the lead reindeer, src/data/xmasEvent.js) — sold after 2 Jan (src/data/shop.js)
+    ['xmas', 'ชุดคริสต์มาส']];
   const RPG_BODIES = RPG_OUTFITS.flatMap(([k, name]) => ['boy', 'girl'].map(gender =>
     ({ id: 'rpg_' + k + '_' + gender, name, sheet: 'outfit_' + k + '_' + gender, outfit: k, gender, shop: true, socks: 'black', shoes: 'black' })));
   // The school edition shows its own uniforms + polos; the public edition swaps the school uniforms for the

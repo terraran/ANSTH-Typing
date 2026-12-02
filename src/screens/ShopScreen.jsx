@@ -20,7 +20,7 @@ const THUMB = () => {
     socks: [{ x: 14, y: 40, w: 36, h: 22 }, 2.2], shoes: [{ x: 14, y: 44, w: 36, h: 18 }, 2.4] };
 };
 const RPG_ICON = { warrior: '⚔️', mage: '🔮', archer: '🏹', rogue: '🗡️', cleric: '✨', fighter: '🥋', bard: '🎻',
-  thaiwar: '🐘', knight: '🛡️', samurai: '⛩️', viking: '🪓', chinese: '🐉' };
+  thaiwar: '🐘', knight: '🛡️', samurai: '⛩️', viking: '🪓', chinese: '🐉', xmas: '🎄' };
 const nameOf = (k, id) => { const o = CharKit.OPTIONS[k].find(o => o.id === id); return o ? (o.outfit ? RPG_ICON[o.outfit] + ' ' : '') + o.name : id; };
 
 export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack }) {

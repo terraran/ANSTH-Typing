@@ -384,7 +384,8 @@ export function BossChase(props) {
       laps: 0, lapBase: 0, lapNeed: 0, newLap: false, mult: 1, boostUntil: 0, boosted: false, stomp: null, flash: 0,
       end: null, endAt: 0, hold: false, talked: false, boom: false, finished: false, parts: [], bubbles: [],
       lastOk: -9e9, lastErr: -9e9, hist: [], cam: 0, vel: 0, legT: 0, now: 0, rage: false, hearts: HEARTS, lost: false,
-    };    const lay = (world && world.layers || []).map(l => {
+    };
+    const lay = (world && world.layers || []).map(l => {
       const el = document.createElement(l.x == null ? 'div' : 'img');
       el.style.cssText = 'position:absolute;left:0;image-rendering:pixelated;will-change:transform;height:' + l.h + 'px;bottom:' + (l.y || 0) + 'px';
       if (l.x == null) { el.style.backgroundImage = 'url(' + l.src + ')'; el.style.backgroundRepeat = 'repeat-x'; el.style.width = '4000px'; }

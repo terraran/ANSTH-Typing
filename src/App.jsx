@@ -2067,6 +2067,7 @@ export function ThaiTypingApp() {
             testBoard={testBoard}
             prevBest={prevBest}
             curResult={!roomCode&&!activeTest&&!activeHw?curResult:null}
+            bossLost={!roomCode&&!activeTest&&!activeHw&&lostRef.current}
             nextStep={!roomCode&&!activeTest&&!activeHw?nextStepOf(lesson,exercise):null}
             hwResult={!roomCode&&activeHw?hwResult:null}
             loot={loot} onLootLanded={lootLanded}

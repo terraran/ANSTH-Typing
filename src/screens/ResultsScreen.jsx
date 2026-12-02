@@ -80,7 +80,7 @@ function BigStars({ n }) {
   );
 }
 
-export function ResultsScreen({ cpm, accuracy, errors, totalChars, lesson, saveStatus, saveError, studentName, ghostData, newRecord, roomCode, roomType, roomPlayers, myName, myCfg, bestCombo, score, maxScore, isTest, testBoard, prevBest, sOffset=0, brFinal, onDuelSettled, onRestart, onBack, curResult, nextStep, onNext, hwResult, loot, onLootLanded }) {
+export function ResultsScreen({ cpm, accuracy, errors, totalChars, lesson, saveStatus, saveError, studentName, ghostData, newRecord, roomCode, roomType, roomPlayers, myName, myCfg, bestCombo, score, maxScore, isTest, testBoard, prevBest, sOffset=0, brFinal, onDuelSettled, onRestart, onBack, curResult, nextStep, onNext, hwResult, loot, onLootLanded, bossLost }) {
   const tf="'Noto Sans Thai Looped','Sarabun','Noto Sans Thai',sans-serif";
   const isDuel = roomType==='1v1' && !!roomCode;
   const short = useShortScreen();
@@ -113,7 +113,7 @@ export function ResultsScreen({ cpm, accuracy, errors, totalChars, lesson, saveS
     accuracy>=95&&cpm>=25 ? {label:'ดีมาก ⭐',     color:'#2563EB'} :
     accuracy>=90           ? {label:'ดี 👍',         color:'#059669'} :
                              {label:'ฝึกต่อ 💪',    color:'#7C3AED'};
-  const lost = !!(curResult && curResult.lost);   // boss chase: out of hearts
+  const lost = !!(bossLost || (curResult && curResult.lost));   // boss chase: out of hearts (bossLost: known on the first render, before curResult)
   const headline = isTest ? 'หมดเวลาแล้ว!' : lost ? '💔 หัวใจหมด — แพ้!' : 'เสร็จแล้ว!';
   // Personal best: practice → beat the previous high score; weekly test → this attempt is my best.
   const soloBest = !roomCode && (isTest

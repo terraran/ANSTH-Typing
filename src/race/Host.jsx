@@ -125,7 +125,7 @@ export function HostDashboard({ roomCode, roomPlayers, roomType, zoneWpm, zonePo
 
       {/* Lane: top 5 */}
       {runners.length > 0 && (
-        <CharKit.RaceTrack mode={isBR ? 'royale' : '1v1'} scene height={laneH} world={world} style={{flex:'none'}}
+        <CharKit.RaceTrack noWait mode={isBR ? 'royale' : '1v1'} scene height={laneH} world={world} style={{flex:'none'}}
           zonePct={edge / total} info={alive.length > 5 ? '5 อันดับแรก' : ''} runners={runners}/>
       )}
 

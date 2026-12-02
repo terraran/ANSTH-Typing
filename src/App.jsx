@@ -1441,6 +1441,7 @@ export function ThaiTypingApp() {
         return;
       }
       if (bossTalkRef.current) return;  // the boss is talking (Enter / Space / click moves its dialogue on)
+      if (!rcRef.current && document.querySelector('.ld-cover')) return;   // "กำลังโหลด…" is up (lane / boss pictures, ≤ 5 s): wait
       const { pos,target,targetChars,startTime,endTime } = stateRef.current;
       if (endTime) return;             // finished, or the weekly test time is up
       if (e.code==='Backspace') {

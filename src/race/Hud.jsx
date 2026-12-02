@@ -84,7 +84,7 @@ export function OneVsOneHud({ roomCode, roomPlayers, myName, pos, totalChars, sc
         <span style={{flex:'none',fontSize:11,fontWeight:800,color:'#FFE59A',whiteSpace:'nowrap'}}>{finalSprint?'🏁 ':''}{leadText}</span>
       </div>
       {window.CharKit ? (
-        <CharKit.RaceTrack mode="1v1" scene height={laneH} world={world} info={`${myPos} / ${totalChars} ตัว`}
+        <CharKit.RaceTrack noWait mode="1v1" scene height={laneH} world={world} info={`${myPos} / ${totalChars} ตัว`}
           runners={raceRunners(roomPlayers,{myCfg,myLabel:'คุณ',
             myPos,myKpm:kpm,totalChars,limit:1})
             .map((r,i)=>({...r,color:i===0?'#1D4ED8':'#C2620A'}))}/>
@@ -153,7 +153,7 @@ export function BattleRoyaleHud({ roomCode, roomPlayers, myName, pos, totalChars
         </div>
       )}
       {window.CharKit ? (
-        <CharKit.RaceTrack mode="royale" scene height={laneH} world={world} zonePct={totalChars?dangerPos/totalChars:0} hitAt={hitAt}
+        <CharKit.RaceTrack noWait mode="royale" scene height={laneH} world={world} zonePct={totalChars?dangerPos/totalChars:0} hitAt={hitAt}
           info={`คุณ ${progress}% · ขอบวง ${edge}% · ${pos} / ${totalChars} ตัว`}
           runners={brTrackRunners(roomPlayers,{myCfg,myPos:pos,myKpm:kpm,totalChars,myOut:playerLives<=0,
             showLeader:elapsed>=ZONE_GRACE})}/>

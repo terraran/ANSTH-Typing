@@ -962,9 +962,10 @@
     const stateRef = useRef(new Map());      // runner id → position / animation state
     const [width, setWidth] = useState(0);
     const keys = runners.map(r => r.id + '=' + keyOf(sanitize(r.cfg) || defaults('boy'))).join(',');
-    // "กำลังโหลด…" over the lane until the runners and the scenery are in (≤ 5 s); once ready it stays ready
-    const [ready, setReady] = useState(false);
-    const readyRef = useRef(false);
+    // "กำลังโหลด…" over the lane until the runners and the scenery are in (≤ 5 s); once ready it stays ready.
+    // noWait (races, the teacher's race view): never — the race clock runs for everyone, the lane just fills in.
+    const [ready, setReady] = useState(!!props.noWait);
+    const readyRef = useRef(!!props.noWait);
 
     // Build sprites only when someone's look changes.
     useEffect(() => {

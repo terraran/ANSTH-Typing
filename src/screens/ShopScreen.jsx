@@ -36,6 +36,10 @@ const RPG_ICON = { warrior: '⚔️', mage: '🔮', archer: '🏹', rogue: '🗡
 // An outfit's boy/girl pair: rpg_warrior_girl → 'rpg_warrior', the school uniform boy/girl → 'school' (null = no pair).
 const pairOf = id => id === 'boy' || id === 'girl' ? 'school' : (/^(rpg_[a-z]+)_(boy|girl)$/.exec(id || '') || [])[1] || null;
 const pairId = (pair, g) => pair === 'school' ? g : pair + '_' + g;
+// Pairs whose boy and girl versions really look different (teacher, 2 Dec 2026): only these get ชาย / หญิง buttons.
+// The others (warriors, RPG classes…) differ only in body shape — they always come in the character's own gender.
+const TWO_LOOKS = new Set(['school', 'rpg_xmas', 'rpg_thairoyal', 'rpg_jproyal', 'rpg_euroyal', 'rpg_arroyal']);
+const twoLooks = id => TWO_LOOKS.has(pairOf(id));
 const nameOf = (k, id) => { const o = CharKit.OPTIONS[k].find(o => o.id === id); return o ? (o.outfit ? RPG_ICON[o.outfit] + ' ' : '') + o.name : id; };
 
 export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack }) {
@@ -70,7 +74,9 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
     const gender = (cat === 'body' && sex) || CharKit.genderOf(draft.body);
     let list = CharKit.OPTIONS[cat].filter(o => o.gender ? o.gender === gender
         : cat === 'body' && (o.id === 'boy' || o.id === 'girl') ? o.id === gender : true)   // school uniform too
-      .map(o => { const p = cat === 'body' && pairOf(o.id), g = p && cardSex[p], id = g ? pairId(p, g) : o.id;   // the card's own pick
+      .map(o => { const p = cat === 'body' && pairOf(o.id);
+        const g = p && (TWO_LOOKS.has(p) ? cardSex[p] : CharKit.genderOf(draft.body));   // the card's own pick · same-look: the character's
+        const id = g ? pairId(p, g) : o.id;
         return { k: cat, id, name: nameOf(cat, id), price: priceOf(cat, id), reward: rewardOf(cat, id), own: ownsLook(owned, cat, id) }; });
     list.sort((a, b) => ((b.id === saved[cat]) - (a.id === saved[cat])) || (a.own - b.own) || (a.price - b.price));
     (SHOP_SOON[cat] || []).forEach(([emoji, name, price]) => list.push({ k: cat, soon: true, emoji, name, price, id: 'soon-' + name }));
@@ -206,7 +212,7 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
               <button key={it.id} className={'shop-card' + (eq ? ' eq' : '') + (tr ? ' try' : '')} onClick={() => pick(it)}
                 aria-label={it.name + (eq ? ' ใส่อยู่' : it.own ? '' : ' ราคา ' + it.price + ' เพชร')}>
                 {it.price > 0 && !it.own && <span className="new">ใหม่</span>}
-                {it.k === 'body' && pairOf(it.id) && <span className="shop-sex">{['boy', 'girl'].map(g => {
+                {it.k === 'body' && twoLooks(it.id) && <span className="shop-sex">{['boy', 'girl'].map(g => {
                   const on = CharKit.genderOf(it.id) === g;
                   return <i key={g} role="button" className={on ? 'on' : ''} aria-label={(g === 'boy' ? 'แบบชาย' : 'แบบหญิง') + ' ' + it.name}
                     onClick={e => { e.stopPropagation(); const p = pairOf(it.id);
@@ -283,7 +289,7 @@ function ShopModal({ kind, trying, gems, draft, saved, busy, onClose, onBuy }) {
             <div style={{ fontSize: 18, fontWeight: 800 }}>{cat} {nameOf(trying.k, trying.id)}</div>
             <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 22, color: '#1F5F7A', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Gem size="m"/>{fmtGems(trying.price)}</div>
-            {trying.k === 'body' && /^rpg_[a-z]+_(boy|girl)$/.test(trying.id) && <div style={{ fontSize: 14, fontWeight: 800, color: '#1F5F7A',
+            {trying.k === 'body' && twoLooks(trying.id) && <div style={{ fontSize: 14, fontWeight: 800, color: '#1F5F7A',
               background: '#E4F6FA', border: '2px dashed #1F5F7A', padding: '3px 10px' }}>✔ ซื้อครั้งเดียว ได้ทั้งแบบชาย 👦 และหญิง 👧</div>}
             <div style={{ fontSize: 13, color: '#6A4A30' }}>เหลือ {fmtGems(gems - trying.price)} เพชร · ซื้อแล้วเก็บไว้ตลอด (ขายคืนไม่ได้)</div>
             <div style={{ display: 'flex', gap: 10, width: '100%' }}>

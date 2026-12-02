@@ -146,6 +146,13 @@ html.lite .xm-sock{animation:none}
 .shop-sw:focus-visible{outline:3px solid #FFC23D;outline-offset:2px}
 .shop-card.try{background:#FFE9A8;box-shadow:inset 0 0 0 3px #E8A317}
 .shop-card.soon{filter:grayscale(1);opacity:.55;cursor:default}
+/* outfit card: ชาย / หญิง — try the boy or the girl version (one purchase owns both) */
+.shop-sex{position:absolute;top:3px;right:3px;display:flex;gap:2px;z-index:1}
+.shop-sex i{font-style:normal;height:20px;padding:0 5px;display:flex;align-items:center;font-size:11.5px;font-weight:800;line-height:1;
+  border:2px solid #3B2416;background:#F5E6BE;color:#8A7A66;cursor:pointer}
+.shop-sex i:hover{color:#3B2416}
+.shop-sex i.on{color:#fff;text-shadow:0 1px 0 #3B2416}
+.shop-sex i.on:first-child{background:#3E8ED0}.shop-sex i.on:last-child{background:#E0659A}
 .shop-card .new{position:absolute;top:-3px;left:-3px;background:#E2463B;color:#fff;font-size:10px;font-weight:800;padding:1px 5px;border:2px solid #3B2416}
 .shop-veil{position:fixed;inset:0;z-index:50;background:rgba(10,20,30,.55);display:grid;place-items:center}
 .gem-loot{border:3px solid #3B2416;background:#E4F6FA;padding:4px 10px;display:flex;flex-direction:column;gap:2px;text-align:left}

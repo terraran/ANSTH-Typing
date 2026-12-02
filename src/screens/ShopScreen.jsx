@@ -33,6 +33,9 @@ const THUMB = () => {
 const RPG_ICON = { warrior: '⚔️', mage: '🔮', archer: '🏹', rogue: '🗡️', cleric: '✨', fighter: '🥋', bard: '🎻',
   thaiwar: '🐘', knight: '🛡️', samurai: '⛩️', viking: '🪓', chinese: '🐉', xmas: '🎄',
   thairoyal: '🪷', jproyal: '🌸', euroyal: '👑', arroyal: '🕌', mongol: '🐎', roman: '🏛️' };
+// An outfit's boy/girl pair: rpg_warrior_girl → 'rpg_warrior', the school uniform boy/girl → 'school' (null = no pair).
+const pairOf = id => id === 'boy' || id === 'girl' ? 'school' : (/^(rpg_[a-z]+)_(boy|girl)$/.exec(id || '') || [])[1] || null;
+const pairId = (pair, g) => pair === 'school' ? g : pair + '_' + g;
 const nameOf = (k, id) => { const o = CharKit.OPTIONS[k].find(o => o.id === id); return o ? (o.outfit ? RPG_ICON[o.outfit] + ' ' : '') + o.name : id; };
 
 export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack }) {
@@ -45,6 +48,7 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
   const [filter, setFilter] = useState('all');
   // Outfit tab: show the boy or the girl version (teacher, 2 Dec 2026). null = the character's own; one purchase owns both.
   const [sex, setSex] = useState(null);
+  const [cardSex, setCardSex] = useState({});            // a card's own 👦 / 👧 pick: pair → 'boy' | 'girl'
   const [page, setPage] = useState(0);
   const [anim, setAnim] = useState('idle');
   const [modal, setModal] = useState(null);          // null | 'confirm' | 'bought' | 'how'
@@ -66,13 +70,14 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
     const gender = (cat === 'body' && sex) || CharKit.genderOf(draft.body);
     let list = CharKit.OPTIONS[cat].filter(o => o.gender ? o.gender === gender
         : cat === 'body' && (o.id === 'boy' || o.id === 'girl') ? o.id === gender : true)   // school uniform too
-      .map(o => ({ k: cat, id: o.id, name: nameOf(cat, o.id), price: priceOf(cat, o.id), reward: rewardOf(cat, o.id), own: ownsLook(owned, cat, o.id) }));
+      .map(o => { const p = cat === 'body' && pairOf(o.id), g = p && cardSex[p], id = g ? pairId(p, g) : o.id;   // the card's own pick
+        return { k: cat, id, name: nameOf(cat, id), price: priceOf(cat, id), reward: rewardOf(cat, id), own: ownsLook(owned, cat, id) }; });
     list.sort((a, b) => ((b.id === saved[cat]) - (a.id === saved[cat])) || (a.own - b.own) || (a.price - b.price));
     (SHOP_SOON[cat] || []).forEach(([emoji, name, price]) => list.push({ k: cat, soon: true, emoji, name, price, id: 'soon-' + name }));
     if (filter === 'own') list = list.filter(i => !i.soon && i.own);
     if (filter === 'shop') list = list.filter(i => i.price > 0);
     return list;
-  }, [cat, filter, sex, owned.join(','), saved[cat], CharKit.genderOf(draft.body)]);
+  }, [cat, filter, sex, cardSex, owned.join(','), saved[cat], CharKit.genderOf(draft.body)]);
 
   // How many cards fit (never scroll): cards at least 138 wide, 112 tall, at most 3 rows.
   useLayoutEffect(() => {
@@ -184,7 +189,7 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
           {cat === 'body' && <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
             ชุดของ: {[['boy', '👦 ชาย'], ['girl', '👧 หญิง']].map(([g, t]) => {
               const on = (sex || CharKit.genderOf(draft.body)) === g;
-              return <button key={g} className={'shop-chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { setSex(g); setPage(0); }}>{t}</button>;
+              return <button key={g} className={'shop-chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => { setSex(g); setCardSex({}); setPage(0); }}>{t}</button>;
             })}</span>}
         </div>
         <div ref={gridRef} className="shop-grid" onKeyDown={onGridKey}
@@ -201,6 +206,13 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
               <button key={it.id} className={'shop-card' + (eq ? ' eq' : '') + (tr ? ' try' : '')} onClick={() => pick(it)}
                 aria-label={it.name + (eq ? ' ใส่อยู่' : it.own ? '' : ' ราคา ' + it.price + ' เพชร')}>
                 {it.price > 0 && !it.own && <span className="new">ใหม่</span>}
+                {it.k === 'body' && pairOf(it.id) && <span className="shop-sex">{['boy', 'girl'].map(g => {
+                  const on = CharKit.genderOf(it.id) === g;
+                  return <i key={g} role="button" className={on ? 'on' : ''} aria-label={(g === 'boy' ? 'แบบชาย' : 'แบบหญิง') + ' ' + it.name}
+                    onClick={e => { e.stopPropagation(); const p = pairOf(it.id);
+                      setSex(s => s || CharKit.genderOf(draft.body));      // the other cards stay as they are (they'd follow the character)
+                      setCardSex(s => ({ ...s, [p]: g })); pick({ ...it, id: pairId(p, g) }); }}>
+                    {g === 'boy' ? 'ชาย' : 'หญิง'}</i>; })}</span>}
                 <div className="th">
                   <CharKit.CharCanvas config={{ ...draft, ...lookOf(draft, it) }} crop={thumbCrop} scale={thumbScale} still
                     style={{ height: '100%', maxHeight: thumbCrop.h * thumbScale * 1.6, width: 'auto', maxWidth: '100%' }}/>

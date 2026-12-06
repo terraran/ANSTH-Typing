@@ -82,7 +82,7 @@ export function XmasEventScreen({ progress, wallet, signedIn, character, onRace,
               {has && <span className="xe-won">ชนะแล้ว ✓</span>}
               <div className="xe-stage" style={short ? { height: 80 } : null}><Runner o={o} scale={o.art.h > 50 ? (short ? 1 : 1.25) : 1.5}/></div>
               <b>{o.emoji} {o.name}</b>
-              <span className="xe-spd">{o.how} · {oppCpm(o, target)} แป้น/นาที</span>
+              <span className="xe-spd">{o.how}{!o.start && <> · {oppCpm(o, target)} แป้น/นาที</>}</span>
               <div className="xe-rw"><span className="ic">{rewardIcon(o.reward)}</span>
                 <span>{has ? '✓ ได้แล้ว: ' : 'รางวัล: '}<b>{o.reward.name}</b>{o.reward.key === 'pet' && <><br/><small>สัตว์เลี้ยงตัวแรกของเกม!</small></>}</span></div>
               <span className="xe-chip">{has ? <>ชนะซ้ำ <Gem/>{EVENT_GEMS.repeat}</> : <>ชนะครั้งแรก <Gem/>{fmtGems(o.gems)}</>}</span>

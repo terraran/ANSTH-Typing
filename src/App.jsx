@@ -38,7 +38,7 @@ import { music, setRage, sfx, hasBossTheme } from './ui/sound';
 import { SoundButton } from './ui/SoundButton';
 import { XMAS, XmasImg, XmasLights } from './ui/xmas';
 import { XmasCalendar, XmasEventScreen, XmasResult } from './screens/XmasEvent';
-import { OPPS, artUrl, demoEvent, demoEventWin, demoLessonDone, demoOpenGift, eventChars, eventLesson, eventText, oppCpm } from './data/xmasEvent';
+import { OPPS, addLoss, artUrl, demoEvent, demoEventWin, demoLessonDone, demoOpenGift, eventChars, eventLesson, eventText, lossCount, oppCpm } from './data/xmasEvent';
 import { ShopScreen } from './screens/ShopScreen';
 import { GemNotices, WalletPill } from './ui/gems';
 import { demoRaceKey, demoRaceRoom, demoWallet } from './engine/gems';
@@ -1045,17 +1045,19 @@ export function ThaiTypingApp() {
   const openWeekly = useCallback(() => { setScreen('weekly'); loadWeekly(); },[loadWeekly]);
 
   // Snow festival race (src/data/xmasEvent.js): typed on the opponent's own word set, against it at a fixed speed
-  // (speed from the furthest stage's target; that stage's lesson is only the frame — lane, keyboard).
+  // (speed: see oppCpm — some opponents slow down after each lost race; that stage's lesson is only the frame — lane, keyboard).
+  const eventWho = (classCode || '') + '|' + (studentName || 'guest');
   const startEvent = useCallback((opp) => {
     const e = eventLesson(progress); if (!e) return;
     const text = eventText(opp, eventChars(opp, e.target));
-    startExercise(e.les, e.ex, { event: { opp, cpm: oppCpm(opp, e.target) }, text });
-  },[progress, startExercise]);
+    startExercise(e.les, e.ex, { event: { opp, cpm: oppCpm(opp, e.target, lossCount(eventWho, opp.id)) }, text });
+  },[progress, startExercise, eventWho]);
   // When I finish: did I beat the reindeer? Then the server pays (school) or the local stand-in (demo).
   useEffect(() => {
     const ev = eventRef.current;
     if (!ev || !endTime || !startTime || xmasRes !== undefined) return;
     const won = (endTime - startTime) <= targetChars.length * 60000 / ev.cpm;
+    if (!won) addLoss(eventWho, ev.opp.id);
     setXmasRes({ won, pending: true });   // show win / lose at once; gems come when saved
     const signed = studentName && backend.enabled && backend.eventWin;
     const done = r => { setXmasRes({ won, ...r }); };

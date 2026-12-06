@@ -80,7 +80,7 @@ export function XmasEventScreen({ progress, wallet, signedIn, character, onRace,
           return (
             <div key={o.id} className={'xe-opp' + (st.ok ? '' : ' lock')}>
               {has && <span className="xe-won">ชนะแล้ว ✓</span>}
-              <div className="xe-stage" style={short ? { height: 80 } : null}><Runner o={o} scale={o.art.h > 50 ? (short ? 1 : 1.25) : 1.5}/></div>
+              <div className="xe-stage" style={short ? { height: 80 } : null}><Runner o={o} scale={o.art.w > 150 ? (short ? 0.9 : 1) : o.art.h > 50 ? (short ? 1 : 1.25) : 1.5}/></div>
               <b>{o.emoji} {o.name}</b>
               <span className="xe-spd">{o.how}{!o.start && <> · {oppCpm(o, target)} แป้น/นาที</>}</span>
               <div className="xe-rw"><span className="ic">{rewardIcon(o.reward)}</span>
@@ -116,7 +116,8 @@ export function XmasResult({ opp, res, cpm, onAgain, onBack, onCalendar }) {
     <div className="xe-dim">
       <PxPanel style={{ width: 'min(560px, 94vw)' }} bodyStyle={{ padding: '12px 18px 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center' }}>
         <div className="xe-pop" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-          <div style={{ position: 'relative', width: 220, height: opp.art.h * 1.5 + 6 }}><Runner o={opp} scale={1.5}/></div>
+          {(() => { const sc = opp.art.w > 150 ? 1.25 : 1.5;
+            return <div style={{ position: 'relative', width: Math.max(220, opp.art.w * sc), height: opp.art.h * sc + 6 }}><Runner o={opp} scale={sc}/></div>; })()}
           <div style={{ fontSize: 26, fontWeight: 800 }}>{won ? `แซง${opp.name}ได้! 🎉` : `${opp.name}เข้าเส้นก่อน!`}</div>
           <div style={{ fontSize: 15, fontWeight: 600 }}>{won ? 'เร็วกว่าขบวนเลื่อนหิมะ' : 'เกือบแล้ว ลองอีกครั้งนะ'} · {cpm} แป้น/นาที</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', minHeight: 30 }}>

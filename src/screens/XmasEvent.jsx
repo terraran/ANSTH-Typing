@@ -1,6 +1,6 @@
 // Snow festival screens ❄️: the weekly reindeer race (pick an opponent · result) and the gift calendar.
 // Data + rules: src/data/xmasEvent.js · mock: .claude/mock/xmas.html (?s=pick, ?s=cal)
-import { CAL_BACK_PER_DAY, CAL_DAYS, EVENT_GEMS, OPPS, artUrl, calPrize, dayIndex, eventChars, eventLesson, oppCpm, oppState } from '../data/xmasEvent';
+import { CAL_BACK_PER_DAY, CAL_DAYS, EVENT_GEMS, OPPS, artUrl, calPrize, dayIndex, eventLesson, oppCpm, oppState } from '../data/xmasEvent';
 import { Gem, fmtGems } from '../ui/gems';
 import { INK, PxButton, PxPanel, useShortScreen } from '../ui/pixel';
 import { GuidePortrait } from '../ui/Guide';
@@ -72,7 +72,7 @@ export function XmasEventScreen({ progress, wallet, signedIn, character, onRace,
     <PxPanel title="🦌 แข่งกับขบวนเลื่อนหิมะ · กิจกรรมรายสัปดาห์" style={{ width: '100%', maxWidth: 1080, margin: '0 auto' }}
       bodyStyle={{ padding: short ? '6px 12px 8px' : '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: short ? 6 : 10 }}>
       <div style={{ fontSize: 13.5, fontWeight: 600, color: '#6A4A30' }}>
-        ทุกสัปดาห์มีคู่แข่งตัวใหม่! ความเร็วคิดจาก<b>เป้าของด่าน {e ? e.stage : 1}</b> ที่เราไปถึง ({target} คำ/นาที) — ไปถึงด่านไหนก็ท้าทายเท่ากัน
+        ทุกสัปดาห์มีคู่แข่งตัวใหม่ที่เร็วขึ้นเรื่อย ๆ! เรนเดียร์น้อยวิ่งตาม<b>เป้าของด่าน {e ? e.stage : 1}</b> ที่เราไปถึง ส่วนตัวต่อไปวิ่งเร็วเท่ากันทุกคน
       </div>
       <div className="xe-opps">
         {OPPS.map((o, i) => {

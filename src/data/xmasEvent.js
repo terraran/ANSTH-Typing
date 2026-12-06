@@ -13,6 +13,8 @@ export const WEEKS = [new Date(Y, 11, 1), new Date(Y, 11, 8), new Date(Y, 11, 15
 export const EVENT_END = new Date(Y + 1, 0, 3);          // open until 2 Jan (end of day)
 
 // k = opponent speed × the target of the furthest stage the player has opened (k 1 = ⭐⭐, 1.5 = ⭐⭐⭐)
+// cpm = a fixed speed instead (teacher, 6 Dec 2026: the stage targets were far below how students really type —
+//   Sessions sheet, 146 students: slow 43 · middle 54 · fast 76 a minute, about the same at every stage)
 // words = the race's own word set (teacher, 1 Dec 2026; _ = a space inside one word), using only the keys up to
 //   stage 3 (small) · stage 5 (lead) · stage 7 (santa) — checked with a script when written
 // art = assets/xmas/opp/<art>.png: frame 0 standing, then the run (or glide) cycle
@@ -21,10 +23,10 @@ export const OPPS = [
     name: 'เรนเดียร์น้อย', emoji: '🦌', k: 0.8, how: 'ช้ากว่าเป้า 20% · สำหรับมือใหม่',
     art: { src: 'small', w: 48, h: 48, n: 8, ms: 80 }, gems: 100, reward: { key: 'beard', id: 'santa', name: 'หนวดซานต้า', emoji: '🧔' } },
   { id: 'lead', words: 'หิมะ หิมะตก ต้นสน ถุงเท้า ถุงมือ ผ้าห่ม เสื้อกันหนาว ปีใหม่ กระดิ่ง เทียน รถเลื่อน ไฟประดับ ลมหนาว ขนมปัง คุกกี้ เค้ก ของเล่น อบอุ่น ร้องเพลง ดาวเหนือ อวยพร เพื่อน',
-    name: 'เรนเดียร์จ่าฝูง', emoji: '🦌', k: 1, how: 'เท่าเป้าของด่าน (= ⭐⭐)',
+    name: 'เรนเดียร์จ่าฝูง', emoji: '🦌', cpm: 50, how: 'ความเร็วกลาง ๆ ของนักเรียน',
     art: { src: 'lead', w: 64, h: 64, n: 8, ms: 80 }, gems: 200, reward: { key: 'body', id: 'rpg_xmas', name: 'ชุดคริสต์มาส', emoji: '🧥' } },
   { id: 'santa', words: 'ซานต้า เรนเดียร์ ของขวัญ คริสต์มาส สุขสันต์ เกล็ดหิมะ ระฆัง ตุ๊กตา ลูกบอล ปาร์ตี้ ช็อกโกแลต ธันวาคม ภูเขาหิมะ ฤดูหนาว ขนมปังขิง ฉลอง เทศกาล โบว์ ปู่ซานต้า เด็ก_ๆ',
-    name: 'ซานต้าบนเลื่อน', emoji: '🎅', k: 1.5, how: '1.5 เท่าของเป้า (= ⭐⭐⭐)',
+    name: 'ซานต้าบนเลื่อน', emoji: '🎅', cpm: 70, how: 'สำหรับนักพิมพ์ตัวเร็ว',
     art: { src: 'santa', w: 96, h: 64, n: 6, ms: 120 }, gems: 300, reward: { key: 'pet', id: 'reindeer', name: 'น้องกวางเรนเดียร์', emoji: '🦌' } },
 ];
 export const EVENT_GEMS = { repeat: 20, lost: 10, perDay: 5 };
@@ -58,7 +60,7 @@ export function eventLesson(progress) {
   return null;
 }
 // keystrokes a minute for this opponent (target = words a minute = keystrokes ÷ 4)
-export const oppCpm = (o, target) => Math.max(8, Math.round(target * 4 * o.k));
+export const oppCpm = (o, target) => o.cpm || Math.max(8, Math.round(target * 4 * o.k));
 // The race text: this opponent's words in random order (no word twice in a row) until it is long enough.
 export function eventText(opp, minChars, rand = Math.random) {
   const words = opp.words.split(' ').map(w => w.replace(/_/g, ' '));
@@ -69,7 +71,8 @@ export function eventText(opp, minChars, rand = Math.random) {
   }
   return out.join(' ');
 }
-export const eventChars = target => Math.max(30, Math.round(target * 4 * 1.5));
+// Race length: the opponent runs it in about 1.5 minutes
+export const eventChars = (o, target) => Math.max(30, Math.round(oppCpm(o, target) * 1.5));
 
 // ── Gift calendar: one box a day, 1 Dec – 2 Jan ──
 export const CAL_DAYS = Array.from({ length: 33 }, (_, i) => { const d = new Date(Y, 11, 1 + i); return { i, d: d.getDate(), m: d.getMonth(), dow: d.getDay() }; });

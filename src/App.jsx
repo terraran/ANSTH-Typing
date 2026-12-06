@@ -1048,7 +1048,7 @@ export function ThaiTypingApp() {
   // (speed from the furthest stage's target; that stage's lesson is only the frame — lane, keyboard).
   const startEvent = useCallback((opp) => {
     const e = eventLesson(progress); if (!e) return;
-    const text = eventText(opp, eventChars(e.target));
+    const text = eventText(opp, eventChars(opp, e.target));
     startExercise(e.les, e.ex, { event: { opp, cpm: oppCpm(opp, e.target) }, text });
   },[progress, startExercise]);
   // When I finish: did I beat the reindeer? Then the server pays (school) or the local stand-in (demo).

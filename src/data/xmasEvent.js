@@ -20,7 +20,8 @@ export const EVENT_END = new Date(Y + 1, 0, 3);          // open until 2 Jan (en
 //   stage 3 (small) · stage 5 (lead) · stage 7 (santa) — checked with a script when written
 // art = assets/xmas/opp/<art>.png: frame 0 standing, then the run cycle
 //   (santa2 = sleigh pulled by two reindeer, PixelLab 6 Dec 2026 — the first sleigh was smaller than the reindeer;
-//   ax = the front reindeer stands on the race spot, so who is ahead looks right)
+//   ax = the front reindeer stands on the race spot, so who is ahead looks right;
+//   inOut = hidden until the race starts, runs in, and runs off the scene at the finish)
 export const OPPS = [
   { id: 'small', words: 'ดาว ว่าว ไฟ ฟ้า กวาง หนาว แสงไฟ แสงดาว หมวก หมวกแดง สีแดง ปีนี้ วันนี้ หวาน แมว ดาวแดง หนาวมาก ไฟแดง',
     name: 'เรนเดียร์น้อย', emoji: '🦌', k: 0.8, how: 'ช้ากว่าเป้า 20% · สำหรับมือใหม่',
@@ -30,7 +31,7 @@ export const OPPS = [
     art: { src: 'lead', w: 64, h: 64, n: 8, ms: 80 }, gems: 200, reward: { key: 'body', id: 'rpg_xmas', name: 'ชุดคริสต์มาส', emoji: '🧥' } },
   { id: 'santa', words: 'ซานต้า เรนเดียร์ ของขวัญ คริสต์มาส สุขสันต์ เกล็ดหิมะ ระฆัง ตุ๊กตา ลูกบอล ปาร์ตี้ ช็อกโกแลต ธันวาคม ภูเขาหิมะ ฤดูหนาว ขนมปังขิง ฉลอง เทศกาล โบว์ ปู่ซานต้า เด็ก_ๆ',
     name: 'ซานต้าบนเลื่อน', emoji: '🎅', start: 100, min: 50, len: 220, how: 'เร็วที่สุดในขบวน! สำหรับนักพิมพ์ตัวจริง',
-    art: { src: 'santa2', w: 233, h: 84, n: 8, ms: 90, ax: 196 }, gems: 300, reward: { key: 'pet', id: 'reindeer', name: 'น้องกวางเรนเดียร์', emoji: '🦌' } },
+    art: { src: 'santa2', w: 233, h: 84, n: 8, ms: 90, ax: 196, inOut: true }, gems: 300, reward: { key: 'pet', id: 'reindeer', name: 'น้องกวางเรนเดียร์', emoji: '🦌' } },
 ];
 export const EVENT_GEMS = { repeat: 20, lost: 10, perDay: 5 };
 export const artUrl = o => `assets/xmas/opp/${o.art.src}.png`;

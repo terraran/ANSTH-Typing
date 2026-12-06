@@ -1043,9 +1043,18 @@
         // Others arrive in ~350 ms Firebase steps, so they glide more slowly.
         st.x += (target - st.x) * (1 - Math.exp(-dt / (r.me ? 70 : 240)));
         const w = optRef.current.world;
-        const exiting = !!w && !w.still && r.finished && !r.out && st.x > 0.985;
+        let exiting = !!w && !w.still && r.finished && !r.out && st.x > 0.985;
+        // art.inOut (event opponent): out of sight until the race starts, then runs in from the left;
+        // at the finish it keeps running out of the scene
+        let entering = false;
+        if (r.art && r.art.inOut) {
+          const go = !!(r.track && r.track.start);
+          st.inOff = go ? Math.min(0, (st.inOff == null ? 0 : st.inOff) + dt * EXIT_SPEED) : -(r.art.w + 40);
+          st.hide = !go; entering = go && st.inOff < 0;
+          if (target >= 1) exiting = true;
+        }
         st.exit = exiting ? (st.exit || 0) + dt * EXIT_SPEED : 0;
-        const moving = exiting || (!r.out && !r.finished && now - st.moveAt < IDLE_AFTER);
+        const moving = exiting || entering || (!r.out && !r.finished && now - st.moveAt < IDLE_AFTER);
         const anim = moving ? 'run' : 'idle';
         if (anim !== st.anim) { st.anim = anim; st.frame = 0; st.acc = 0; }
         if (!r.out) {
@@ -1061,9 +1070,9 @@
 
       function drawRunner(r, st, fy, alpha, dx = 0) {
         if (r.art) {                           // { url, w, h, n, ms, ax? }: frame 0 = standing, 1..n = the run cycle; ax = the x in the art that stands on the runner's spot (default the middle)
-          const im = artImg(r.art.url); if (!im.complete || !im.naturalWidth) return;
+          const im = artImg(r.art.url); if (!im.complete || !im.naturalWidth || st.hide) return;
           const a = r.art, f = st.anim === 'run' ? 1 + Math.floor(performance.now() / a.ms) % a.n : 0;
-          const x = Math.round(xOf(st.x) + dx + (st.exit || 0));
+          const x = Math.round(xOf(st.x) + dx + (st.exit || 0) + (st.inOff || 0));
           ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = false;
           ctx.drawImage(im, f * a.w, 0, a.w, a.h, x - Math.round(a.ax ?? a.w / 2), fy - a.h + 2, a.w, a.h);
           ctx.restore(); return;

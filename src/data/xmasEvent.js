@@ -16,6 +16,7 @@ export const EVENT_END = new Date(Y + 1, 0, 3);          // open until 2 Jan (en
 // start/min = a fixed speed instead (teacher, 6 Dec 2026: the stage targets were far below how students really type —
 //   Sessions sheet, 146 students: slow 43 · middle 54 · fast 76 a minute, about the same at every stage):
 //   starts fast, 10 slower after each lost race (per player, on this device), never below min — never shown to the player
+//   (9 Dec 2026: many found it too hard — lead 80→60 min 35, santa 100→75 min 40, race 220→160 characters)
 // words = the race's own word set (teacher, 1 Dec 2026; _ = a space inside one word), using only the keys up to
 //   stage 3 (small) · stage 5 (lead) · stage 7 (santa) — checked with a script when written
 // art = assets/xmas/opp/<art>.png: frame 0 standing, then the run cycle
@@ -27,10 +28,10 @@ export const OPPS = [
     name: 'เรนเดียร์น้อย', emoji: '🦌', k: 0.8, how: 'ช้ากว่าเป้า 20% · สำหรับมือใหม่',
     art: { src: 'small', w: 48, h: 48, n: 8, ms: 80 }, gems: 100, reward: { key: 'beard', id: 'santa', name: 'หนวดซานต้า', emoji: '🧔' } },
   { id: 'lead', words: 'หิมะ หิมะตก ต้นสน ถุงเท้า ถุงมือ ผ้าห่ม เสื้อกันหนาว ปีใหม่ กระดิ่ง เทียน รถเลื่อน ไฟประดับ ลมหนาว ขนมปัง คุกกี้ เค้ก ของเล่น อบอุ่น ร้องเพลง ดาวเหนือ อวยพร เพื่อน',
-    name: 'เรนเดียร์จ่าฝูง', emoji: '🦌', start: 80, min: 40, len: 220, how: 'วิ่งเร็วมาก! ฝึกให้คล่องแล้วมาท้าใหม่',
+    name: 'เรนเดียร์จ่าฝูง', emoji: '🦌', start: 60, min: 35, len: 160, how: 'วิ่งเร็วมาก! ฝึกให้คล่องแล้วมาท้าใหม่',
     art: { src: 'lead', w: 64, h: 64, n: 8, ms: 80 }, gems: 200, reward: { key: 'body', id: 'rpg_xmas', name: 'ชุดคริสต์มาส', emoji: '🧥' } },
   { id: 'santa', words: 'ซานต้า เรนเดียร์ ของขวัญ คริสต์มาส สุขสันต์ เกล็ดหิมะ ระฆัง ตุ๊กตา ลูกบอล ปาร์ตี้ ช็อกโกแลต ธันวาคม ภูเขาหิมะ ฤดูหนาว ขนมปังขิง ฉลอง เทศกาล โบว์ ปู่ซานต้า เด็ก_ๆ',
-    name: 'ซานต้าบนเลื่อน', emoji: '🎅', start: 100, min: 50, len: 220, how: 'เร็วที่สุดในขบวน! สำหรับนักพิมพ์ตัวจริง',
+    name: 'ซานต้าบนเลื่อน', emoji: '🎅', start: 75, min: 40, len: 160, how: 'เร็วที่สุดในขบวน! สำหรับนักพิมพ์ตัวจริง',
     art: { src: 'santa2', w: 233, h: 84, n: 8, ms: 90, ax: 196, inOut: true }, gems: 300, reward: { key: 'pet', id: 'reindeer', name: 'น้องกวางเรนเดียร์', emoji: '🦌' } },
 ];
 export const EVENT_GEMS = { repeat: 20, lost: 10, perDay: 5 };

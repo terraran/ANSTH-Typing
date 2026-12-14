@@ -860,6 +860,17 @@ export function ThaiTypingApp() {
       .catch(() => { if (alive) setWallet(null); });
     return () => { alive = false; };
   }, [classCode, studentName]);
+  // Snow festival: a finished lesson gives a calendar key on the server, but the lesson's answer only carries gems —
+  // so fetch the wallet again whenever the event or the calendar opens (teacher, 14 Dec 2026: "played, no key").
+  useEffect(() => {
+    if (!SHOP_ON || SHOP_DEMO || (screen!=='xmas-event' && screen!=='xmas-cal')) return;
+    if (!(studentName && backend.enabled && backend.getWallet && (auth.idToken || codeUser))) return;
+    let alive = true;
+    backend.getWallet({ classCode, studentName })
+      .then(w => { if (!alive || !w) return; setWallet(p => p && { ...p, gems: w.gems ?? p.gems, owned: w.owned || p.owned, event: w.event || p.event }); if (w.notices?.length) setGemNotices(w.notices); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [screen]);
   const buyItem = useCallback(async (item, price) => {
     try {
       const w = SHOP_DEMO ? await demoWallet.buyItem(item, price) : await backend.buyItem({ classCode, studentName, item });

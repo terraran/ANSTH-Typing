@@ -164,7 +164,7 @@ export function XmasCalendar({ wallet, signedIn, onOpen, onBack }) {
   const say = !signedIn ? 'เข้าสู่ระบบก่อนนะ ถึงจะเปิดกล่องของขวัญได้'
     : today >= 0 && ev.opened.includes(today) ? (keys ? `เปิดกล่องวันนี้แล้ว! ยังมีกุญแจ ${keys} ดอก เปิดกล่องที่พลาดไปได้` : 'เปิดกล่องวันนี้แล้ว! พรุ่งนี้มาใหม่นะ ❄️')
     : keys ? 'กล่องวันนี้เปิดได้แล้ว! กดที่กล่องที่เรืองแสงเลย'
-    : 'เล่นจบ 1 บทก่อน (บทฝึก การบ้าน หรือแข่งกับเรนเดียร์ก็ได้) แล้วกลับมาเปิดกล่องวันนี้นะ';
+    : 'เล่นจบ 1 ด่านก่อน (บทฝึก การบ้าน หรือแข่งกับเรนเดียร์ก็ได้) แล้วกลับมาเปิดกล่องวันนี้นะ';
   const first = CAL_DAYS[0].dow;
   return (
     <div style={{ width: '100%', maxWidth: 1120, margin: '0 auto', flex: '1 1 auto', minHeight: 0, display: 'flex', gap: 12 }}>
@@ -184,7 +184,7 @@ export function XmasCalendar({ wallet, signedIn, onOpen, onBack }) {
                 <span className="n">{label}</span>
                 {opened ? <div className="got"><Gem/>{p.gems}{p.sub && <small>{p.sub}</small>}</div>
                   : <img className="gf" src={GIFT + (p.big ? 'big' : 'gift') + '.png'} alt="" style={{ filter: p.big ? undefined : `hue-rotate(${HUES[x.i % 4]}deg)` }}/>}
-                {!opened && <span className="st">{st === 'today' ? (can ? 'กดเปิด! 🔑' : 'เล่น 1 บทก่อน') : st === 'missed' ? (can ? 'เปิดย้อนหลัง 🔑' : 'พลาด')
+                {!opened && <span className="st">{st === 'today' ? (can ? 'กดเปิด! 🔑' : 'เล่น 1 ด่านก่อน') : st === 'missed' ? (can ? 'เปิดย้อนหลัง 🔑' : 'พลาด')
                   : p.big ? (x.m === 11 ? '🎄 คริสต์มาส' : '🎆 ปีใหม่') : ''}</span>}
               </button>);
           })}
@@ -196,7 +196,7 @@ export function XmasCalendar({ wallet, signedIn, onOpen, onBack }) {
           <div style={{ flex: 1, background: '#FFF6DE', border: '3px solid ' + INK, padding: '5px 8px', fontSize: 14, fontWeight: 600, lineHeight: 1.45, color: INK }}>{say}</div>
         </div>
         <div style={{ background: '#FFF6DE', border: '3px solid ' + INK, padding: '8px 10px', fontSize: 13.5, fontWeight: 600, lineHeight: 1.55, color: INK }}>
-          <b>🎁 เปิดได้วันละ 1 กล่อง</b><br/>เล่นจบ 1 บท = ได้กุญแจ 🔑 1 ดอก<br/>
+          <b>🎁 เปิดได้วันละ 1 กล่อง</b><br/>เล่นจบ 1 ด่าน หรือแข่ง 1 รอบ = ได้กุญแจ 🔑 1 ดอก<br/>
           <b>กล่องที่พลาด</b>เปิดย้อนหลังได้ด้วยกุญแจ (วันละไม่เกิน {CAL_BACK_PER_DAY} กล่อง)<br/>
           <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 4 }}>
             <span className="xe-chip"><Gem/>30 ทุกวัน</span><span className="xe-chip"><Gem/>80 วันอาทิตย์</span>

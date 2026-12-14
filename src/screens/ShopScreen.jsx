@@ -175,7 +175,7 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
         <div ref={laneRef} className="shop-lane px-lane">
           {un.length > 0 && <div className="tag">👀 ลองใส่: {un.map(k => nameOf(k, draft[k])).join(', ')}</div>}
           <CharKit.CharCanvas config={draft} anim={anim} scale={laneScale}
-            style={{ transform: `translate(${spot.cx * laneScale}px,${spot.cy * laneScale}px)` }}/>
+            style={CharKit.petOf(draft.pet) ? { transform: `translate(${spot.cx * laneScale}px,${spot.cy * laneScale}px)` } : undefined}/>
           {CharKit.petOf(draft.pet) && <CharKit.PetCanvas id={draft.pet} pose={anim === 'run' ? 'run' : 'idle'} scale={laneScale * CharKit.PET_LOOK * spot.ps}
             style={{ marginLeft: -laneScale * 14, marginBottom: laneScale * (2 - 4 * CharKit.PET_LOOK * spot.ps),
               transform: `translate(${spot.px * laneScale}px,${spot.py * laneScale}px)` }}/>}

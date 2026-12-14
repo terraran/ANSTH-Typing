@@ -39,10 +39,11 @@ export function duelOutcome(roomPlayers, myScore, waited, sNow=Date.now()) {
 
 // RESULT STAGE — who stands on the podium and in which pose (Phase 3)
 
-export function resultStage({ roomType, roomCode, roomPlayers, myCfg, myName, duel, soloBest, brRows }) {
+export function resultStage({ roomType, roomCode, roomPlayers, myCfg, myName, duel, soloBest, brRows, stars }) {
   if (!window.CharKit || !myCfg) return null;
   const uid=currentFirebaseUid();
-  const me={id:'me',cfg:myCfg,label:'คุณ',me:true};
+  // my pet stands beside the podium: cheers with ⭐⭐⭐, droops with 0 stars, else follows my pose (CharKit ResultStage)
+  const me={id:'me',cfg:myCfg,label:'คุณ',me:true,pet:myCfg.pet,petPose:stars===3?'cheer':stars===0?'sad':undefined};
   const KEEP='💪 สู้ใหม่!';
   if (duel) {
     const rv=Object.entries(roomPlayers||{}).find(([k,p])=>!p.isSpectator&&k!==uid&&p.uid!==uid);
@@ -119,7 +120,7 @@ export function ResultsScreen({ cpm, accuracy, errors, totalChars, lesson, saveS
   const soloBest = !roomCode && (isTest
     ? (saveStatus==='saved' && !!testBoard?.me && score>0 && score>=testBoard.me.score)
     : (score>0 && score>prevBest && !lost));
-  const stage = resultStage({ roomType, roomCode, roomPlayers, myCfg, myName, duel, soloBest, brRows });
+  const stage = resultStage({ roomType, roomCode, roomPlayers, myCfg, myName, duel, soloBest, brRows, stars: curResult?.stars });
   // 1v1: while the rival is still typing, show a big live lane first; the result page comes after.
   if (duel && duel.outcome==='wait') return <DuelWait roomPlayers={roomPlayers} myCfg={myCfg} totalChars={totalChars}
     world={lesson?.curriculum?stillWorld(lesson.stage):null}

@@ -34,18 +34,38 @@ if (AFTER_XMAS) { SHOP_PRICES['beard:santa'] = PRICE.small; SHOP_PRICES['body:rp
 // Shown greyed out as "coming soon" (no art yet): [emoji, name, price]
 export const SHOP_SOON = {};
 
+// Pets (teacher, 14 Dec 2026): the first of a kind (dog, cat, bunny, capybara, reindeer) 2,000, more of the same kind 200 each.
+// The Santa reindeer is the race reward during the festival; the other reindeer are sold only after it (3 Jan).
+// Same rule in Shop.gs (_petPrice).
+export const PET_PRICE = { first: 2000, more: 200 };
+const petKind = id => CharKit.petOf(id)?.kind || '';
+const PET_LATER = AFTER_XMAS ? {} : { reindeer_green: 1, reindeer_snow: 1, reindeer_choco: 1 };
+if (!AFTER_XMAS) SHOP_REWARDS['pet:reindeer'] = 'ชนะซานต้า';
+export const petPrice = (owned, id) => {
+  const k = petKind(id);
+  if (!k || PET_LATER[id] || SHOP_REWARDS['pet:' + id]) return 0;
+  return (owned || []).some(o => o.startsWith('pet:') && petKind(o.slice(4)) === k) ? PET_PRICE.more : PET_PRICE.first;
+};
+// Not sold yet: shown with a lock and when it goes on sale.
+export const laterOf = (key, id) => key === 'pet' && PET_LATER[id] ? 'วางขายหลังเทศกาลหิมะ (3 ม.ค.)' : '';
+
 // Item a look belongs to: rpg_warrior_girl → 'body:rpg_warrior'.
 export const itemKey = (key, id) => {
   const m = key === 'body' && /^(rpg_[a-z]+)_(boy|girl)$/.exec(id || '');
   return key + ':' + (m ? m[1] : id);
 };
-export const priceOf = (key, id) => SHOP_PRICES[itemKey(key, id)] || 0;
+export const priceOf = (key, id, owned) => key === 'pet' ? petPrice(owned, id) : SHOP_PRICES[itemKey(key, id)] || 0;
+const forSale = (key, id) => !!SHOP_PRICES[itemKey(key, id)] || (key === 'pet' && !!petKind(id));
 // Free looks are always yours; shop looks only once bought.
 export const ownsLook = (owned, key, id) => {
   const k = itemKey(key, id);
-  return (!SHOP_PRICES[k] && !SHOP_REWARDS[k]) || !!owned?.includes(k);
+  return (!forSale(key, id) && !SHOP_REWARDS[k]) || !!owned?.includes(k);
 };
 export const rewardOf = (key, id) => SHOP_REWARDS[itemKey(key, id)] || '';
 // The character keys that are wearing something not bought yet.
 export const unownedKeys = (owned, cfg) =>
-  ['body', 'hat', 'face', 'beard', 'hair', 'hairColor', 'skin', 'socks', 'shoes'].filter(k => cfg && !ownsLook(owned, k, cfg[k]));
+  ['body', 'hat', 'face', 'beard', 'pet', 'hair', 'hairColor', 'skin', 'socks', 'shoes'].filter(k => cfg && !ownsLook(owned, k, cfg[k]));
+// Shop items not bought yet in a tab (the "ใหม่ N" dot).
+export const newCount = (owned, key) => key === 'pet'
+  ? CharKit.PETS.filter(p => p.kind && petPrice(owned, p.id) && !owned.includes('pet:' + p.id)).length
+  : Object.keys(SHOP_PRICES).filter(k => k.startsWith(key + ':') && !owned.includes(k)).length;

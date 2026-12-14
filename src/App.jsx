@@ -177,6 +177,8 @@ export function ThaiTypingApp() {
   const [lastGain,    setLastGain]    = useState(null);   // {v,id} for the +points pop-up
   const scoreRef      = useRef(0);
   const streakRef     = useRef(0);
+  // Pet reaction on the practice lane (CharKit drawPet): a hop every 20 right in a row, a jolt on a mistake. Looks only.
+  const [petFx, setPetFx] = useState(null);
   const scoredIdx     = useRef(new Set());  // positions already scored (no backspace farming)
   const missedIdx     = useRef(new Set());  // positions typed wrong at least once → 0 points
   const speedBuf      = useRef([]);         // last 5 correct-key intervals
@@ -1503,6 +1505,7 @@ export function ThaiTypingApp() {
           { const multAfter = comboMultiplier(streakRef.current);
             if (multAfter > multBefore) setTimeout(() => sfx('combo', multAfter >= 2 ? 2 : 1), 60); }
           setBestCombo(b=>Math.max(b,streakRef.current));
+          if (streakRef.current % 20 === 0) setPetFx({kind:'happy',at:performance.now()});
           if (gain > 0) {
             scoreRef.current += gain; setScore(scoreRef.current);
             setLastGain({v:gain,id:t});
@@ -1553,6 +1556,7 @@ export function ThaiTypingApp() {
         // Any wrong key breaks the scoring streak; this position now earns 0
         sfx(streakRef.current>=10 ? 'comboLost' : 'wrong');
         streakRef.current=0; setScoreStreak(0);
+        setPetFx({kind:'oops',at:performance.now()});
         if (pos<targetChars.length) missedIdx.current.add(pos);
         if (result.costsLife) {
           setErrors(er=>er+1);
@@ -1868,8 +1872,8 @@ export function ThaiTypingApp() {
             {/* Solo practice (untimed only): my character runs as I type; races my best run (ghost) if there is one */}
             {!roomCode&&!activeTest&&!activeHw&&!timeLimit&&window.CharKit&&myCfg&&(
               <div style={{border:'3px solid #3B2416',overflow:'hidden',flex:'none'}}>
-                <CharKit.RaceTrack mode="1v1" scene height={laneH} world={lesson?.curriculum?laneWorld(lesson.stage):null} info={`${pos} / ${totalChars} ตัว`} runners={[
-                  {id:'me',me:true,label:'คุณ',cfg:myCfg,pct:totalChars?pos/totalChars:0,kpm,finished:pos>=totalChars,color:'#1D4ED8'},
+                <CharKit.RaceTrack mode="1v1" scene height={laneH} world={lesson?.curriculum?laneWorld(lesson.stage):null} info={`${pos} / ${totalChars} ตัว`} petFx={petFx} runners={[
+                  {id:'me',me:true,label:'คุณ',cfg:myCfg,pet:myCfg.pet,pct:totalChars?pos/totalChars:0,kpm,finished:pos>=totalChars,color:'#1D4ED8'},
                   ...(activeEvent?[{id:'opp',label:activeEvent.opp.emoji+' '+activeEvent.opp.name,color:'#B45309',kpm:activeEvent.cpm,
                     art:{url:artUrl(activeEvent.opp),...activeEvent.opp.art},
                     track:{steady:true,ms:60000/activeEvent.cpm,timings:[],start:startTime,total:totalChars}}]:[]),

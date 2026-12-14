@@ -126,6 +126,11 @@ export function LessonScreen({ studentName, classCode, onSelect, onOpenSetup, on
             <CharKit.CharCanvas config={character || CharKit.fromName(studentName || 'ผู้เล่น')} scale={short?2:3}
               style={{ marginBottom:-12, position:'relative' }}/>
           )}
+          {/* pet: stands on the grass beside the character */}
+          {window.CharKit && CharKit.petOf(character?.pet) && (
+            <CharKit.PetCanvas id={character.pet} scale={short?1.1:1.4}
+              style={{ position:'absolute', right:short?-14:-18, bottom:short?14:13, zIndex:1 }}/>
+          )}
           {/* small grass platform */}
           <span style={{ width:short?110:140, height:14, background:'#6BB05A', border:'3px solid '+INK, borderBottomWidth:0 }}/>
           <span style={{ width:short?110:140, height:10, background:'#8A5A32', border:'3px solid '+INK, borderTopWidth:0 }}/>

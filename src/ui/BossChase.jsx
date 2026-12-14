@@ -292,7 +292,7 @@ export function BossChase(props) {
   const { boss, world, cfg, big } = props, height = CHASE_H;
   const live = useRef(props); live.current = props;
   const wrapRef = useRef(null), sceneRef = useRef(null), actorsRef = useRef(null);
-  const heroRef = useRef(null), bossRef = useRef(null), chestRef = useRef(null), fxRef = useRef(null);
+  const heroRef = useRef(null), bossRef = useRef(null), chestRef = useRef(null), fxRef = useRef(null), petRef = useRef(null);
   const clockRef = useRef(null), fillRef = useRef(null), accRef = useRef(null), rageRef = useRef(null), linesRef = useRef(null), whyRef = useRef(null);
   const [heroAnim, setHeroAnim] = useState('idle');
   const [talk, setTalk] = useState(null);
@@ -932,6 +932,8 @@ export function BossChase(props) {
       const peckers = st.crows.filter(c => c.state === 'peck' || c.state === 'swarm').length;
       const shake = st.trip || peckers || st.wiggle ? Math.sin(st.now * 50) * (2 + peckers) : 0;
       heroRef.current.style.transform = 'translate(' + (st.heroX - hw / 2 + shake).toFixed(1) + 'px,' + (ground - hh - st.heroY + st.dip).toFixed(1) + 'px)';
+      // pet (cfg.pet): a step behind on the ground — it stays down while the hero jumps on the boss (canvas feet at y 56)
+      if (petRef.current) petRef.current.style.transform = 'translate(' + Math.max(-20, st.heroX - 54).toFixed(1) + 'px,' + (ground - 56).toFixed(1) + 'px)';
       heroRef.current.style.filter = st.trip > .5 || (peckers && Math.floor(st.now * 10) % 2) ? 'brightness(1.6) sepia(1) hue-rotate(-40deg) saturate(4)' : '';
       if (peckers && st.now - st.lastPeck > Math.max(.07, .22 / peckers)) {
         st.lastPeck = st.now; sfx('peck');
@@ -1063,6 +1065,8 @@ export function BossChase(props) {
       <div ref={actorsRef} style={{ position: 'absolute', inset: 0, zIndex: 5, pointerEvents: 'none', clipPath: 'inset(-140px 0 0 0)' }}>
         <div ref={bossRef} className="bc-spr" style={{ zIndex: 5 }}/>
         <div ref={chestRef} className="bc-spr" style={{ zIndex: 6 }}/>
+        {window.CharKit && CharKit.petOf(cfg?.pet) && <div ref={petRef} className="bc-spr" style={{ zIndex: 6 }}>
+          <CharKit.PetCanvas id={cfg.pet} pose={heroAnim === 'run' ? 'run' : heroAnim === 'cheer' ? 'cheer' : 'idle'} scale={1}/></div>}
         <div ref={heroRef} className="bc-spr" style={{ zIndex: 7 }}>
           {window.CharKit && <CharKit.CharCanvas config={cfg} anim={heroAnim} scale={1} speed={heroAnim === 'run' ? 1.4 : 1}/>}
         </div>

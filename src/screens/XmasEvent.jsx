@@ -84,7 +84,7 @@ export function XmasEventScreen({ progress, wallet, signedIn, character, onRace,
               <b>{o.emoji} {o.name}</b>
               <span className="xe-spd">{o.how}{!o.start && <> · {oppCpm(o, target)} แป้น/นาที</>}</span>
               <div className="xe-rw"><span className="ic">{rewardIcon(o.reward)}</span>
-                <span>{has ? '✓ ได้แล้ว: ' : 'รางวัล: '}<b>{o.reward.name}</b>{o.reward.key === 'pet' && <><br/><small>สัตว์เลี้ยงตัวแรกของเกม!</small></>}</span></div>
+                <span>{has ? '✓ ได้แล้ว: ' : 'รางวัล: '}<b>{o.reward.name}</b>{o.reward.key === 'pet' && <><br/><small>สัตว์เลี้ยงเดินตามตัวละคร!</small></>}</span></div>
               <span className="xe-chip">{has ? <>ชนะซ้ำ <Gem/>{EVENT_GEMS.repeat}</> : <>ชนะครั้งแรก <Gem/>{fmtGems(o.gems)}</>}</span>
               {st.ok
                 ? <PxButton color={o.id === 'santa' ? 'red' : undefined} onClick={() => onRace(o)} style={{ minHeight: short ? 38 : 44, fontSize: 16, padding: '0 18px' }}>แข่งเลย!</PxButton>
@@ -130,7 +130,7 @@ export function XmasResult({ opp, res, cpm, onAgain, onBack, onCalendar }) {
                 {res.earned === 0 && <span className="xe-chip">วันนี้ได้เพชรครบ {EVENT_GEMS.perDay} รอบแล้ว</span>}
               </>}
           </div>
-          {res?.first && opp.reward.key !== 'pet' && <div style={{ fontSize: 13, fontWeight: 700, color: '#6A4A30' }}>ใส่ได้ที่ร้านแต่งตัว</div>}
+          {res?.first && <div style={{ fontSize: 13, fontWeight: 700, color: '#6A4A30' }}>ใส่ได้ที่ร้านแต่งตัว</div>}
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
           <PxButton onClick={onAgain} style={{ minHeight: 44, fontSize: 15, padding: '0 16px' }}>↺ แข่งอีกครั้ง</PxButton>

@@ -9,7 +9,7 @@
   const h = React.createElement;
   const { useState, useEffect, useRef } = React;
   const BASE = 'assets/char/';
-  const VER = '13';               // bump after replacing any asset file (cache-busting)
+  const VER = '14';               // bump after replacing any asset file (cache-busting)
   const TF = "'Noto Sans Thai Looped','Sarabun','Noto Sans Thai',sans-serif";
 
   // ── Choices ─────────────────────────────────────────────────
@@ -175,8 +175,24 @@
     { id: 'none', name: 'ไม่ใส่' },
     { id: 'santa', name: 'หนวดซานต้า', shop: true },
   ];
+  // Pets (Dec 2026, mock .claude/mock/pets.html): one walks with the character on the practice lane, the boss chase,
+  // the lesson map and the result stage. Never sent through Firebase (toWire drops it). No help with stars or score.
+  // Art = assets/pet/pets.png: one row per pet in this order (row = index − 1), 15 frames of 48×48 —
+  // 0–7 run, 8–14 idle; feet at y 44. Built by .claude/mock/pets/scripts/sheet.py.
+  // Price (src/data/shop.js petPrice, Shop.gs): the first of a kind 2,000, more of the same kind 200 (teacher, 14 Dec 2026).
+  const PET_KINDS = [
+    { id: 'dog', name: 'หมา', emoji: '🐕' }, { id: 'cat', name: 'แมว', emoji: '🐈' }, { id: 'bunny', name: 'กระต่าย', emoji: '🐇' },
+    { id: 'capy', name: 'คาปิบาร่า', emoji: '🦫' }, { id: 'deer', name: 'น้องกวาง', emoji: '🦌' },
+  ];
+  const PETS = [{ id: 'none', name: 'ไม่มี' }].concat([
+    ['shiba', 'ชิบะส้ม', 'dog'], ['shiba_black', 'ชิบะดำ', 'dog'], ['shiba_cream', 'ชิบะขาวครีม', 'dog'], ['dog_spot', 'หมาลายจุด', 'dog'],
+    ['cat_orange', 'แมวส้มลายสลิด', 'cat'], ['cat_grey', 'แมวเทาลายสลิด', 'cat'], ['cat_tux', 'แมวดำอกขาว', 'cat'], ['cat_calico', 'แมวสามสี', 'cat'],
+    ['bunny_brown', 'กระต่ายน้ำตาล', 'bunny'], ['bunny_white', 'กระต่ายขาว', 'bunny'], ['bunny_grey', 'กระต่ายเทา', 'bunny'], ['bunny_dutch', 'กระต่ายขาวหูดำ', 'bunny'],
+    ['capy', 'คาปิบาร่า', 'capy'], ['capy_yuzu', 'คาปิบาร่าส้มยูซุ', 'capy'], ['capy_scarf', 'คาปิบาร่าผ้าพันคอ', 'capy'], ['capy_bow', 'คาปิบาร่าโบว์ชมพู', 'capy'],
+    ['reindeer', 'น้องกวางเรนเดียร์', 'deer'], ['reindeer_green', 'น้องกวางผ้าพันคอเขียว', 'deer'], ['reindeer_snow', 'น้องกวางหิมะ', 'deer'], ['reindeer_choco', 'น้องกวางช็อกโกแลต', 'deer'],
+  ].map(([id, name, kind], i) => ({ id, name, kind, row: i, shop: true })));
   const OPTIONS = { body: BODIES, hair: HAIRSTYLES, hairColor: HAIR_COLORS, skin: SKIN_TONES, socks: SCHOOL_SOCKS, shoes: SHOE_COLORS,
-    hat: HATS, hatColor: CAP_COLORS, face: FACES, beard: BEARDS };
+    hat: HATS, hatColor: CAP_COLORS, face: FACES, beard: BEARDS, pet: PETS };
   const byId = (list, id) => list.find(o => o.id === id);
   const free = list => list.filter(o => !o.shop);      // what anyone may pick without buying
 
@@ -199,7 +215,7 @@
   function defaults(body) {
     const b = byId(BODIES, body) || BODIES[0];
     return { body: b.id, hair: genderOf(b.id) === 'girl' ? 'f02_ponytail' : 'm01_neat', hairColor: 'black',
-      skin: 'natural', socks: b.socks, shoes: b.shoes, hat: 'none', hatColor: 'red', face: 'none', beard: 'none' };
+      skin: 'natural', socks: b.socks, shoes: b.shoes, hat: 'none', hatColor: 'red', face: 'none', beard: 'none', pet: 'none' };
   }
   // Accepts anything (object or JSON string); returns a valid config or null.
   function sanitize(raw) {
@@ -253,6 +269,7 @@
     if (!c.hat || !byId(HATS, c.hat).cap) delete c.hatColor;
     if (c.face === 'none') delete c.face;
     if (c.beard === 'none') delete c.beard;
+    delete c.pet;                        // pets never go through Firebase (teacher, Dec 2026)
     return JSON.stringify(c);
   }
 
@@ -866,6 +883,66 @@
     return () => { alive = false; cancelAnimationFrame(raf); clearTimeout(wait); };
   }
 
+  // ── Pets ────────────────────────────────────────────────────
+  // petSheet(): the picture (null until loaded; starts loading on the first call).
+  // drawPet(ctx, id, pose, t, cx, footY, scale, fx): pose 'run' | 'idle' | 'cheer' | 'sad' | 'shadow' (black, the
+  //   collection book's "not yet"); t = ms clock (a frame steps every 90 ms running, 160 ms standing);
+  //   fx = { kind: 'happy' | 'oops', age (ms since) } — a quick hop for a good streak, a jolt for a mistake (code, no art).
+  const PET_SIZE = 48, PET_FOOT = 44, PET_RUN = 8, PET_IDLE = 7;
+  let _petImg = null, _petTried = false;
+  function petSheet() {
+    if (!_petTried) { _petTried = true; loadImg('assets/pet/pets.png?v=' + VER).then(i => { _petImg = i; }).catch(() => { _petTried = false; }); }
+    return _petImg;
+  }
+  const petOf = id => id && id !== 'none' ? byId(PETS, id) : null;
+  const _shadow = new Map();               // pet id → black copy (collection book)
+  function petShadow(p, img) {
+    let c = _shadow.get(p.id); if (c) return c;
+    c = document.createElement('canvas'); c.width = PET_SIZE * (PET_RUN + PET_IDLE); c.height = PET_SIZE;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, p.row * PET_SIZE, c.width, PET_SIZE, 0, 0, c.width, PET_SIZE);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2A1E16'; g.fillRect(0, 0, c.width, c.height);
+    _shadow.set(p.id, c); return c;
+  }
+  function drawPet(ctx, id, pose, t, cx, footY, scale = 1, fx) {
+    const p = petOf(id), img = petSheet(); if (!p || !img) return false;
+    let f, dy = 0, dx = 0, sy = 1, src = img, row = p.row;
+    if (pose === 'run') f = Math.floor(t / 90) % PET_RUN;
+    else if (pose === 'sad') { f = PET_RUN; sy = 0.92; }
+    else f = PET_RUN + Math.floor(t / 160) % PET_IDLE;
+    if (pose === 'cheer') dy = -Math.round(Math.max(0, Math.sin(t / 700 * Math.PI * 2)) * 7);
+    if (fx && fx.age >= 0) {
+      if (fx.kind === 'happy' && fx.age < 450) dy = Math.min(dy, -Math.round(Math.sin(fx.age / 450 * Math.PI) * 9));
+      if (fx.kind === 'oops' && fx.age < 360) { dx = Math.round(Math.sin(fx.age / 30) * 2); dy = Math.min(dy, -Math.round((1 - fx.age / 360) * 3)); }
+    }
+    if (pose === 'shadow') { src = petShadow(p, img); row = 0; f = PET_RUN; }
+    const w = PET_SIZE * scale, hgt = PET_SIZE * scale * sy;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    if (pose === 'sad') ctx.filter = 'brightness(0.82) saturate(0.7)';
+    ctx.drawImage(src, f * PET_SIZE, row * PET_SIZE, PET_SIZE, PET_SIZE,
+      Math.round(cx - w / 2 + dx * scale), Math.round(footY - PET_FOOT * scale * sy + dy * scale), w, hgt);
+    ctx.restore();
+    return true;
+  }
+  // A pet on its own canvas (lesson map, shop, boss chase). fx = { kind, at: performance.now() } replays when `at` changes.
+  // crop = part of the 48×48 cell to show (default: all of it + 10 px of sky so a hop is not cut off);
+  // PET_THUMB = just the animal (shop cards).
+  const PET_CROP = { x: 0, y: -10, w: 48, h: 58 }, PET_THUMB = { x: 7, y: 6, w: 34, h: 40 };
+  function PetCanvas(props) {
+    const { id, scale = 2, crop = PET_CROP, style } = props;
+    const cvRef = useRef(null), optRef = useRef(props); optRef.current = props;
+    useEffect(() => drawLoop(now => {
+      const cv = cvRef.current; if (!cv) return;
+      const o = optRef.current, g = cv.getContext('2d'), c = o.crop || PET_CROP, s = o.scale || 2;
+      g.clearRect(0, 0, cv.width, cv.height);
+      drawPet(g, o.id, o.pose || 'idle', o.still ? 0 : now, (PET_SIZE / 2 - c.x) * s, (PET_FOOT - c.y) * s, s,
+        o.fx && o.fx.at ? { kind: o.fx.kind, age: now - o.fx.at } : null);
+    }), []);
+    if (!petOf(id)) return null;
+    return h('canvas', { ref: cvRef, width: Math.round(crop.w * scale), height: Math.round(crop.h * scale), 'aria-hidden': true,
+      style: { imageRendering: 'pixelated', display: 'block', ...style } });
+  }
+
   // Animation runs in requestAnimationFrame, outside React state, so it never
   // re-renders the page. `speed` multiplies the animation rate (e.g. typing speed).
   const FULL = { x: 6, y: 0, w: 52, h: 62 };
@@ -1080,6 +1157,13 @@
         const s0 = spritesRef.current.get(r.id); if (!s0) return;
         const s = r.out ? grayOf(s0) : s0;
         const x = Math.round(xOf(st.x) + dx + (st.exit || 0));
+        if (r.pet && !r.out) {                // r.pet: runs along a step behind; optRef petFx = { kind, at } (a hop / a jolt)
+          const fx = r.me && optRef.current.petFx, now = performance.now();
+          ctx.save(); ctx.globalAlpha = alpha;
+          drawPet(ctx, r.pet, st.anim === 'run' ? 'run' : 'idle', now, Math.max(16, x - 30), fy, 1,
+            fx && fx.at ? { kind: fx.kind, age: now - fx.at } : null);
+          ctx.restore();
+        }
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.fillStyle = 'rgba(15,23,42,.16)';
@@ -1336,6 +1420,10 @@
             ctx.beginPath(); ctx.ellipse(cx, top, 26, 4, 0, 0, Math.PI * 2); ctx.fill();
             drawFrame(ctx, s, pose, st.k, cx - FULL.w * STAGE_SCALE / 2, top - FULL.h * STAGE_SCALE + 2, STAGE_SCALE, FULL);
           }
+          // a.pet: stands on the ground beside the podium (outer side: right of the last, else left) —
+          // cheers on a win, droops on 0 stars (a.petPose)
+          if (a.pet) drawPet(ctx, a.pet, a.petPose || (a.pose === 'cheer' ? 'cheer' : a.pose === 'sad' ? 'sad' : 'idle'), now,
+            cx + (i === n - 1 ? 1 : -1) * (BLOCK_W / 2 + 26), groundY, 1.5);
           if (bh < 24 && a.label) {          // short block: name above the head
             ctx.font = font(800, 12); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
             ctx.fillStyle = a.me ? '#1D4ED8' : '#475569';
@@ -1521,6 +1609,7 @@
     OPTIONS, useOutfits, defaults, sanitize, randomize, loadLocal, saveLocal,
     load, buildSprite, drawFrame, CharCanvas, Avatar, CreatorScreen,
     fromName, fromPlayer, toWire, grayOf, RaceTrack, ResultStage,
+    PETS, PET_KINDS, PET_THUMB, petOf, petSheet, drawPet, PetCanvas,
     CROP: { FULL, HEAD }, free, genderOf,
   };
 })();

@@ -1,7 +1,7 @@
 // Dress-up shop = the character screen when the shop is on (EDITION.shop).
 // Free looks and bought ones are put on right away; shop looks can be tried on, then bought with gems 💎.
 // Mock: .claude/mock/shop.html
-import { SHOP_PRICES, SHOP_REWARDS, SHOP_SOON, itemKey, ownsLook, priceOf, rewardOf, unownedKeys } from '../data/shop';
+import { PET_PRICE, SHOP_SOON, itemKey, laterOf, newCount, ownsLook, priceOf, rewardOf, unownedKeys } from '../data/shop';
 import { XMAS } from '../data/season';
 import { FIRST_GEMS, HW_GEMS, RACE_GEMS, REPLAYS_PER_DAY, SAME_OPP_PER_DAY, WEEKLY_GEMS, lessonBonus } from '../engine/gems';
 import { Gem, fmtGems } from '../ui/gems';
@@ -22,7 +22,7 @@ const { useEffect, useLayoutEffect, useMemo, useRef, useState } = React;
 const h = React.createElement;
 
 const CATS = [
-  { k: 'body', t: 'ชุด' }, { k: 'hat', t: 'หมวก' }, { k: 'face', t: 'แว่น' }, { k: 'beard', t: 'หนวด' }, { k: 'hair', t: 'ทรงผม' }, { k: 'hairColor', t: 'สีผม' },
+  { k: 'body', t: 'ชุด' }, { k: 'hat', t: 'หมวก' }, { k: 'face', t: 'แว่น' }, { k: 'beard', t: 'หนวด' }, { k: 'pet', t: 'สัตว์เลี้ยง' }, { k: 'hair', t: 'ทรงผม' }, { k: 'hairColor', t: 'สีผม' },
   { k: 'skin', t: 'สีผิว' }, { k: 'socks', t: 'ถุงเท้า' }, { k: 'shoes', t: 'รองเท้า' },
 ];
 const THUMB = () => {
@@ -65,7 +65,8 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
   useEffect(() => { CharKit.load().then(() => setReady(true)).catch(() => setReady(true)); }, []);
 
   const un = unownedKeys(owned, draft);
-  const trying = un[0] ? { k: un[0], id: draft[un[0]], price: priceOf(un[0], draft[un[0]]), reward: rewardOf(un[0], draft[un[0]]) } : null;
+  const trying = un[0] ? { k: un[0], id: draft[un[0]], price: priceOf(un[0], draft[un[0]], owned), reward: rewardOf(un[0], draft[un[0]]),
+    later: laterOf(un[0], draft[un[0]]) } : null;
 
   // Items of this tab: what you wear now, then things to buy (cheapest first), then what you have; "coming soon" at the end.
   const items = useMemo(() => {
@@ -77,11 +78,12 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
       .map(o => { const p = cat === 'body' && pairOf(o.id);
         const g = p && (TWO_LOOKS.has(p) ? cardSex[p] : CharKit.genderOf(draft.body));   // the card's own pick · same-look: the character's
         const id = g ? pairId(p, g) : o.id;
-        return { k: cat, id, name: nameOf(cat, id), price: priceOf(cat, id), reward: rewardOf(cat, id), own: ownsLook(owned, cat, id) }; });
-    list.sort((a, b) => ((b.id === saved[cat]) - (a.id === saved[cat])) || (a.own - b.own) || (a.price - b.price));
+        return { k: cat, id, name: nameOf(cat, id), price: priceOf(cat, id, owned), reward: rewardOf(cat, id), later: laterOf(cat, id),
+          own: ownsLook(owned, cat, id) }; });
+    if (cat !== 'pet') list.sort((a, b) => ((b.id === saved[cat]) - (a.id === saved[cat])) || (a.own - b.own) || (a.price - b.price));
     (SHOP_SOON[cat] || []).forEach(([emoji, name, price]) => list.push({ k: cat, soon: true, emoji, name, price, id: 'soon-' + name }));
     if (filter === 'own') list = list.filter(i => !i.soon && i.own);
-    if (filter === 'shop') list = list.filter(i => i.price > 0);
+    if (filter === 'shop') list = list.filter(i => i.price > 0 || i.later);
     return list;
   }, [cat, filter, sex, cardSex, owned.join(','), saved[cat], CharKit.genderOf(draft.body)]);
 
@@ -138,12 +140,14 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
   };
 
   if (!ready) return <Loading/>;
-  const [thumbCrop, thumbScale] = THUMB()[cat];
-  const newCount = k => Object.keys(SHOP_PRICES).filter(key => key.startsWith(k + ':') && !owned.includes(key)).length;
+  const [thumbCrop, thumbScale] = THUMB()[cat] || THUMB().body;
   const sameAsSaved = JSON.stringify(CharKit.sanitize(draft)) === JSON.stringify(saved);
 
   let action;
-  if (trying && trying.reward) action = <>
+  if (trying && trying.later) action = <>
+    <PxButton disabled style={{ width: '100%', minHeight: short ? 42 : 48, fontSize: 16 }}>🔒 เร็ว ๆ นี้</PxButton>
+    <div style={{ fontSize: 12.5, fontWeight: 700, textAlign: 'center', color: '#B45309' }}>{trying.later}</div></>;
+  else if (trying && trying.reward) action = <>
     <PxButton disabled style={{ width: '100%', minHeight: short ? 42 : 48, fontSize: 16 }}>🔒 รางวัลอีเวนต์</PxButton>
     <div style={{ fontSize: 12.5, fontWeight: 700, textAlign: 'center', color: '#B45309' }}>ได้เมื่อ{trying.reward} (กิจกรรมเทศกาลหิมะ)</div></>;
   else if (trying && !signedIn) action = <>
@@ -170,6 +174,8 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
         <div ref={laneRef} className="shop-lane px-lane">
           {un.length > 0 && <div className="tag">👀 ลองใส่: {un.map(k => nameOf(k, draft[k])).join(', ')}</div>}
           <CharKit.CharCanvas config={draft} anim={anim} scale={laneScale}/>
+          {CharKit.petOf(draft.pet) && <CharKit.PetCanvas id={draft.pet} pose={anim === 'run' ? 'run' : 'idle'} scale={Math.max(1.5, laneScale * 0.55)}
+            style={{ marginLeft: -laneScale * 6, marginBottom: -laneScale * 1.2 }}/>}
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
           <button className={'shop-pill' + (anim === 'idle' ? ' on' : '')} onClick={() => setAnim('idle')}>🧍 ยืน</button>
@@ -184,7 +190,7 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
           {CATS.map(c => (
             <button key={c.k} role="tab" aria-selected={c.k === cat} className={'shop-tab' + (c.k === cat ? ' on' : '')}
               onClick={() => { setCat(c.k); setPage(0); }}>
-              {c.t}{newCount(c.k) > 0 && <span className="dot">ใหม่ {newCount(c.k)}</span>}
+              {c.t}{newCount(owned, c.k) > 0 && <span className="dot">ใหม่ {newCount(owned, c.k)}</span>}
             </button>))}
         </div>
         {cat === 'hat' && isCap(draft.hat) && <CapColors value={draft.hatColor} free={ownsLook(owned, 'hat', draft.hat)}
@@ -192,6 +198,7 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13, fontWeight: 700 }}>
           แสดง: {[['all', 'ทั้งหมด'], ['own', 'มีแล้ว'], ['shop', 'ในร้าน']].map(([v, t]) => (
             <button key={v} className={'shop-chip' + (filter === v ? ' on' : '')} onClick={() => { setFilter(v); setPage(0); }}>{t}</button>))}
+          {cat === 'pet' && <button className="shop-chip" style={{ marginLeft: 'auto' }} onClick={() => setModal('book')}>📖 สมุดสะสม</button>}
           {cat === 'body' && <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
             ชุดของ: {[['boy', '👦 ชาย'], ['girl', '👧 หญิง']].map(([g, t]) => {
               const on = (sex || CharKit.genderOf(draft.body)) === g;
@@ -211,7 +218,7 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
             return (
               <button key={it.id} className={'shop-card' + (eq ? ' eq' : '') + (tr ? ' try' : '')} onClick={() => pick(it)}
                 aria-label={it.name + (eq ? ' ใส่อยู่' : it.own ? '' : ' ราคา ' + it.price + ' เพชร')}>
-                {it.price > 0 && !it.own && <span className="new">ใหม่</span>}
+                {(it.price > 0 || it.later) && !it.own && <span className="new">ใหม่</span>}
                 {it.k === 'body' && twoLooks(it.id) && <span className="shop-sex">{['boy', 'girl'].map(g => {
                   const on = CharKit.genderOf(it.id) === g;
                   return <i key={g} role="button" className={on ? 'on' : ''} aria-label={(g === 'boy' ? 'แบบชาย' : 'แบบหญิง') + ' ' + it.name}
@@ -220,13 +227,17 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
                       setCardSex(s => ({ ...s, [p]: g })); pick({ ...it, id: pairId(p, g) }); }}>
                     {g === 'boy' ? 'ชาย' : 'หญิง'}</i>; })}</span>}
                 <div className="th">
-                  <CharKit.CharCanvas config={{ ...draft, ...lookOf(draft, it) }} crop={thumbCrop} scale={thumbScale} still
-                    style={{ height: '100%', maxHeight: thumbCrop.h * thumbScale * 1.6, width: 'auto', maxWidth: '100%' }}/>
+                  {it.k === 'pet'
+                    ? (CharKit.petOf(it.id) ? <CharKit.PetCanvas id={it.id} scale={3} crop={CharKit.PET_THUMB} still style={{ height: '100%', maxHeight: 120, width: 'auto', maxWidth: '100%' }}/>
+                      : <span style={{ fontSize: 30, opacity: .5 }}>🚫</span>)
+                    : <CharKit.CharCanvas config={{ ...draft, ...lookOf(draft, it) }} crop={thumbCrop} scale={thumbScale} still
+                        style={{ height: '100%', maxHeight: thumbCrop.h * thumbScale * 1.6, width: 'auto', maxWidth: '100%' }}/>}
                 </div>
                 <div className="nm">{it.name}</div>
                 {eq ? <div className="own">✓ ใส่อยู่</div>
                   : it.own ? <div className="own">{it.price || it.reward ? 'มีแล้ว' : 'ฟรี'}</div>
                   : it.reward ? <div className="pr">🔒 รางวัล</div>
+                  : it.later ? <div className="own">🔒 เร็ว ๆ นี้</div>
                   : <div className={'pr' + (gems < it.price ? ' poor' : '')}><Gem/>{fmtGems(it.price)}</div>}
               </button>);
           })}
@@ -245,7 +256,7 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
         </div>
       </div>
 
-      {modal && <ShopModal kind={modal} trying={trying} gems={gems} draft={draft} saved={saved} busy={busy}
+      {modal && <ShopModal kind={modal} trying={trying} gems={gems} draft={draft} saved={saved} busy={busy} owned={owned}
         onClose={() => setModal(null)} onBuy={buy}/>}
     </div>
   );
@@ -265,13 +276,14 @@ function CapColors({ value, free, onPick }) {
   );
 }
 
-function ShopModal({ kind, trying, gems, draft, saved, busy, onClose, onBuy }) {
+function ShopModal({ kind, trying, gems, draft, saved, busy, owned, onClose, onBuy }) {
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
-  const title = kind === 'confirm' ? 'ซื้อของชิ้นนี้?' : kind === 'bought' ? 'ได้ของใหม่แล้ว! 🎉' : 'ได้เพชรจากอะไรบ้าง? 💎';
+  const title = kind === 'confirm' ? 'ซื้อของชิ้นนี้?' : kind === 'bought' ? 'ได้ของใหม่แล้ว! 🎉' : kind === 'book' ? '📖 สมุดสะสมสัตว์เลี้ยง' : 'ได้เพชรจากอะไรบ้าง? 💎';
+  const pet = trying && trying.k === 'pet' && CharKit.petOf(trying.id), kind_ = pet && CharKit.PET_KINDS.find(k => k.id === pet.kind);
   const cat = trying && CATS.find(c => c.k === trying.k)?.t;
   const row = (a, b, head) => head
     ? <tr><td colSpan={2} style={{ fontWeight: 800, background: '#F3E3B8', padding: '3px 6px' }}>{a}</td></tr>
@@ -280,17 +292,21 @@ function ShopModal({ kind, trying, gems, draft, saved, busy, onClose, onBuy }) {
           fontFamily: "'Press Start 2P', monospace", fontSize: 10 }}>{b}</td></tr>;
   return (
     <div className="shop-veil" onClick={e => { if (e.target === e.currentTarget && kind !== 'confirm') onClose(); }}>
-      <div style={{ width: 'min(520px, 92vw)', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ width: kind === 'book' ? 'min(640px, 94vw)' : 'min(520px, 92vw)', display: 'flex', flexDirection: 'column' }}>
         <div className="px-head" style={{ minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFF6D8',
           fontWeight: 800, fontSize: 19, textShadow: '2px 2px 0 #2B4A3A', marginBottom: -6, position: 'relative' }}>{title}</div>
         <div className="px-panel" style={{ padding: '8px 16px 12px', display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', textAlign: 'center' }}>
           {kind === 'confirm' && <>
-            <CharKit.CharCanvas config={{ ...saved, [trying.k]: trying.id, ...(trying.k === 'hat' ? { hatColor: draft.hatColor } : {}) }} scale={3}/>
+            {pet ? <CharKit.PetCanvas id={trying.id} scale={3}/>
+              : <CharKit.CharCanvas config={{ ...saved, [trying.k]: trying.id, ...(trying.k === 'hat' ? { hatColor: draft.hatColor } : {}) }} scale={3}/>}
             <div style={{ fontSize: 18, fontWeight: 800 }}>{cat} {nameOf(trying.k, trying.id)}</div>
             <div style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 22, color: '#1F5F7A', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Gem size="m"/>{fmtGems(trying.price)}</div>
             {trying.k === 'body' && twoLooks(trying.id) && <div style={{ fontSize: 14, fontWeight: 800, color: '#1F5F7A',
               background: '#E4F6FA', border: '2px dashed #1F5F7A', padding: '3px 10px' }}>✔ ซื้อครั้งเดียว ได้ทั้งแบบชาย 👦 และหญิง 👧</div>}
+            {pet && <div style={{ fontSize: 13.5, fontWeight: 800, color: '#1F5F7A', background: '#E4F6FA', border: '2px dashed #1F5F7A', padding: '3px 10px' }}>
+              {trying.price === PET_PRICE.more ? `✔ ราคาพิเศษ: มี${kind_.name}แล้ว ลายเพิ่มลายละ ${PET_PRICE.more}`
+                : `${kind_.emoji} ${kind_.name}ตัวแรก · ลายอื่นของ${kind_.name}ต่อจากนี้ลายละ ${PET_PRICE.more} เพชร`}</div>}
             <div style={{ fontSize: 13, color: '#6A4A30' }}>เหลือ {fmtGems(gems - trying.price)} เพชร · ซื้อแล้วเก็บไว้ตลอด (ขายคืนไม่ได้)</div>
             <div style={{ display: 'flex', gap: 10, width: '100%' }}>
               <PxButton onClick={onClose} disabled={busy} style={{ flex: 1, minHeight: 46, fontSize: 16 }}>ยังก่อน</PxButton>
@@ -298,10 +314,14 @@ function ShopModal({ kind, trying, gems, draft, saved, busy, onClose, onBuy }) {
             </div>
           </>}
           {kind === 'bought' && <>
-            <CharKit.CharCanvas config={saved} anim="cheer" scale={3}/>
+            <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+              <CharKit.CharCanvas config={saved} anim="cheer" scale={3}/>
+              {CharKit.petOf(saved.pet) && <CharKit.PetCanvas id={saved.pet} pose="cheer" scale={2.5} style={{ marginLeft: -24 }}/>}
+            </div>
             <div style={{ fontSize: 13, color: '#6A4A30' }}>ใส่ให้แล้ว และบันทึกตัวละครแล้ว</div>
             <PxButton onClick={onClose} autoFocus style={{ width: '100%', minHeight: 46, fontSize: 16 }}>เยี่ยม!</PxButton>
           </>}
+          {kind === 'book' && <PetBook owned={owned} onClose={onClose}/>}
           {kind === 'how' && <>
             <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13, textAlign: 'left' }}><tbody>
               {row('📖 บทเรียน (ทุกขั้น)', '', true)}
@@ -326,4 +346,34 @@ function ShopModal({ kind, trying, gems, draft, saved, busy, onClose, onBuy }) {
       </div>
     </div>
   );
+}
+
+// Collection book (teacher, Dec 2026): every pet by kind — owned ones in colour, the others a dark shadow + how to get it.
+function PetBook({ owned, onClose }) {
+  const has = id => owned.includes('pet:' + id);
+  const pets = CharKit.PETS.filter(p => p.kind);
+  const hint = p => {
+    const r = rewardOf('pet', p.id), l = laterOf('pet', p.id);
+    if (r) return '🏆 ' + r;
+    if (l) return '🔒 หลังเทศกาลหิมะ';
+    return <><Gem/> {fmtGems(priceOf('pet', p.id, owned))}</>;
+  };
+  return <>
+    <div style={{ fontSize: 14, fontWeight: 800, color: '#6A4A30' }}>สะสมแล้ว {pets.filter(p => has(p.id)).length} / {pets.length} ตัว</div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, width: '100%' }}>
+      {CharKit.PET_KINDS.map(k => (
+        <div key={k.id} style={{ display: 'grid', gridTemplateColumns: '96px repeat(4, 1fr)', alignItems: 'center', gap: 4,
+          borderBottom: '2px dashed #D8C49A', paddingBottom: 2 }}>
+          <div style={{ fontWeight: 800, fontSize: 13, textAlign: 'left' }}>{k.emoji} {k.name}</div>
+          {pets.filter(p => p.kind === k.id).map(p => (
+            <div key={p.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
+              <CharKit.PetCanvas id={p.id} pose={has(p.id) ? 'idle' : 'shadow'} crop={CharKit.PET_THUMB} scale={1.5}/>
+              <div style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%',
+                color: has(p.id) ? '#2E7D32' : '#6A4A30', display: 'flex', alignItems: 'center', gap: 2 }}>
+                {has(p.id) ? '✓ ' + p.name : hint(p)}</div>
+            </div>))}
+        </div>))}
+    </div>
+    <PxButton onClick={onClose} autoFocus style={{ width: '100%', minHeight: 42, fontSize: 16 }}>ปิด</PxButton>
+  </>;
 }

@@ -116,7 +116,7 @@ html.lite .xm-sock{animation:none}
 .gem-fly{position:fixed;z-index:60;pointer-events:none;animation:gemFly .9s cubic-bezier(.5,0,.8,.4) forwards}
 @keyframes gemFly{to{transform:translate(var(--dx),var(--dy)) scale(.5);opacity:.2}}
 .shop{display:flex;gap:16px;min-height:0}
-.shop-left{flex:0 0 280px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.shop-left{flex:0 0 280px;min-width:0;display:flex;flex-direction:column;gap:8px;min-height:0}
 .shop-lane{border:3px solid #3B2416;flex:1 1 auto;min-height:0;display:flex;align-items:flex-end;justify-content:center;padding:6px 0;position:relative;overflow:hidden}
 .shop-lane .tag{position:absolute;top:6px;left:6px;right:6px;background:rgba(255,249,230,.94);border:2px solid #3B2416;font-size:12.5px;font-weight:700;padding:2px 8px;text-align:center;color:#3B2416}
 .shop-pill{flex:1;min-height:36px;border:3px solid #3B2416;background:#EFE2BF;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;color:#3B2416}

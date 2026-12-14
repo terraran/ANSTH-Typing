@@ -65,7 +65,9 @@ function PatchBox({ onShop }) {
           <ul className="pn-list">
             {PATCH.items.map((it, i) => (
               <li key={i} className={it.prices || it.wide ? 'wide' : ''}>
-                <span className="pn-ico">{it.look
+                <span className="pn-ico">{it.pet
+                  ? <CharKit.PetCanvas id={it.pet} crop={CharKit.PET_THUMB} scale={1} still/>
+                  : it.look
                   ? <CharKit.CharCanvas config={look(it.look)} crop={HEAD} scale={1.4} still/>
                   : it.emoji}</span>
                 <span><GuideText text={it.text}/>{it.prices && <>&nbsp; {it.prices.map(([what, price]) =>

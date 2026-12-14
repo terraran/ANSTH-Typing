@@ -65,9 +65,7 @@ function PatchBox({ onShop }) {
           <ul className="pn-list">
             {PATCH.items.map((it, i) => (
               <li key={i} className={it.prices || it.wide ? 'wide' : ''}>
-                <span className="pn-ico">{it.pet
-                  ? <CharKit.PetCanvas id={it.pet} crop={CharKit.PET_THUMB} scale={1} still/>
-                  : it.look
+                <span className="pn-ico">{it.look
                   ? <CharKit.CharCanvas config={look(it.look)} crop={HEAD} scale={1.4} still/>
                   : it.emoji}</span>
                 <span><GuideText text={it.text}/>{it.prices && <>&nbsp; {it.prices.map(([what, price]) =>
@@ -88,7 +86,8 @@ function PatchBox({ onShop }) {
   );
 }
 
-// Lane of stage 1 scrolling, characters wearing the new things running across.
+// Lane of stage 1 scrolling, characters wearing the new things running across (a runner's pet runs behind it).
+const PET_DROP = 0;
 function Banner({ look }) {
   const ref = useRef(null);
   const [w, setW] = React.useState(700);
@@ -101,8 +100,9 @@ function Banner({ look }) {
       <div className="pn-lay" style={{ height: 26, backgroundImage: `url(${L}s1-front.png)`, backgroundSize: 'auto 46px', backgroundPositionY: 'bottom', animationDuration: '3s' }}/>
       <div className="pn-title">{PATCH.banner}</div>
       {PATCH.runners.map((r, i) => (
-        <div key={i} className="pn-run" style={{ animationDelay: (-9 * i / PATCH.runners.length) + 's' }}>
-          <CharKit.CharCanvas config={look(r)} anim="run" scale={1}/>
+        <div key={i} className="pn-run" style={{ animationDelay: (-9 * i / PATCH.runners.length) + 's', display: 'flex', alignItems: 'flex-end' }}>
+          {r.pet && <CharKit.PetCanvas id={r.pet} pose="run" scale={1} style={{ marginRight: -14, marginBottom: PET_DROP }}/>}
+          <CharKit.CharCanvas config={look({ ...r, pet: undefined })} anim="run" scale={1}/>
         </div>))}
     </div>
   );

@@ -929,11 +929,11 @@
   // Offsets in art pixels (× that screen's character scale), ps = pet size multiplier.
   // cx/cy move the character (still screens only), px/py move the pet. Tuned with ?petedit=1 (src/ui/PetEditor.jsx).
   const PET_SPOT_DEF = {
-    shop:   { cx: 0, cy: 0, px: 0, py: 0, ps: 1 },
+    shop:   { cx: 16, cy: 0, px: -30, py: 0, ps: 1 },   // tuned 14 Dec (?petedit=1): pet on the left
     bought: { cx: 0, cy: 0, px: 0, py: 0, ps: 1 },
-    home:   { cx: 0, cy: 0, px: 0, py: 0, ps: 1 },
-    result: { cx: 18, cy: 2, px: -30, py: 0, ps: 1 },   // tuned 14 Dec: pet left of the character on the podium
-    lane:   { px: 0, py: 0, ps: 1 },
+    home:   { cx: 18, cy: 0, px: -35, py: -1, ps: 1 },
+    result: { cx: 18, cy: 2, px: -31, py: 0, ps: 1 },   // tuned 14 Dec: pet left of the character on the podium
+    lane:   { px: -3, py: 0, ps: 1 },
     boss:   { px: 0, py: 0, ps: 1 },
   };
   const PET_SPOT_NAMES = { shop: 'ร้านค้า (ช่องลองใส่)', bought: 'กล่อง "ได้ของใหม่แล้ว"', home: 'หน้าแรก', result: 'หน้าผล', lane: 'ลู่วิ่ง', boss: 'ฉากบอส' };
@@ -1199,7 +1199,13 @@
         const s0 = spritesRef.current.get(r.id); if (!s0) return;
         const s = r.out ? grayOf(s0) : s0;
         const x = Math.round(xOf(st.x) + dx + (st.exit || 0));
-        if (r.pet && !r.out) {                // r.pet: runs along a step behind; optRef petFx = { kind, at } (a hop / a jolt)
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = 'rgba(15,23,42,.16)';
+        ctx.beginPath(); ctx.ellipse(x, fy - 1, 14, 3, 0, 0, Math.PI * 2); ctx.fill();
+        drawFrame(ctx, s, st.anim, r.out ? 0 : st.frame, x - FULL.w / 2, fy - FULL.h, 1, FULL);
+        ctx.restore();
+        if (r.pet && !r.out) {                // r.pet: a step behind, drawn in front of the character; optRef petFx = { kind, at } (a hop / a jolt)
           const fx = r.me && optRef.current.petFx, now = performance.now();
           ctx.save(); ctx.globalAlpha = alpha;
           const sp = petSpot('lane');
@@ -1207,12 +1213,6 @@
             fx && fx.at ? { kind: fx.kind, age: now - fx.at } : null);
           ctx.restore();
         }
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = 'rgba(15,23,42,.16)';
-        ctx.beginPath(); ctx.ellipse(x, fy - 1, 14, 3, 0, 0, Math.PI * 2); ctx.fill();
-        drawFrame(ctx, s, st.anim, r.out ? 0 : st.frame, x - FULL.w / 2, fy - FULL.h, 1, FULL);
-        ctx.restore();
       }
 
       // Name tag: small pill just above the head (never over the sprite).
@@ -1466,11 +1466,15 @@
             st.acc += dt;
             let ms; while (st.acc >= (ms = stepMs(an, st.k))) { st.acc -= ms; st.k++; }
             ctx.fillStyle = 'rgba(15,23,42,.18)';
-            ctx.beginPath(); ctx.ellipse(cx, top, 26, 4, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(ccx, top, 26, 4, 0, 0, Math.PI * 2); ctx.fill();
             drawFrame(ctx, s, pose, st.k, ccx - FULL.w * STAGE_SCALE / 2, top - FULL.h * STAGE_SCALE + 2 + ccy, STAGE_SCALE, FULL);
           }
           // a.pet: stands on the podium beside the character (outer side, on the block's extra room) —
           // cheers on a win, droops on 0 stars (a.petPose)
+          if (a.pet) {
+            ctx.fillStyle = 'rgba(15,23,42,.18)';
+            ctx.beginPath(); ctx.ellipse(cx + (petRight ? 1 : -1) * (BLOCK_W / 2 + PET_ROOM / 2 - 14) + sp.px * S, top, 18 * sp.ps, 3, 0, 0, Math.PI * 2); ctx.fill();
+          }
           if (a.pet) drawPet(ctx, a.pet, a.petPose || (a.pose === 'cheer' ? 'cheer' : a.pose === 'sad' ? 'sad' : 'idle'), now,
             cx + (petRight ? 1 : -1) * (BLOCK_W / 2 + PET_ROOM / 2 - 14) + sp.px * S, top + sp.py * S, STAGE_SCALE * PET_LOOK * sp.ps);
           if (bh < 24 && a.label) {          // short block: name above the head

@@ -29,6 +29,7 @@ import { CountdownScreen, LobbyScreen, MPSetupScreen } from './race/Setup';
 import { BattleRoyaleResults, HostDashboard, SpectatorView } from './race/Host';
 import { ResultsScreen } from './screens/ResultsScreen';
 import { PERF_ON, PerfMeter, perf } from './ui/PerfMeter';
+import { PetEditor } from './ui/PetEditor';
 import { FINGERS_ID, GuideLayer, HelpButton, TOUR_ID, TourLayer, guideInit, isSeen, registerPatch, showPatch, showTip, skipPatch, startFingers, startTour,
   useGuideStore } from './ui/Guide';
 import { PatchLayer } from './ui/PatchNotes';
@@ -1668,6 +1669,7 @@ export function ThaiTypingApp() {
       <div style={{position:'fixed',inset:0,zIndex:0}}><Scene anchor={screen==='lessons'?'.xm-anchor':undefined} dim={screen==='practice'?0.25:screen==='lessons'?0.08:0.18}/></div>
 
       {PERF_ON && <PerfMeter/>}
+      {window.CharKit?.PET_EDIT && <PetEditor/>}
       {penaltySecs>0 && <PenaltyScreen countdown={penaltySecs}/>}
       <GuideLayer paused={guidePaused}/>
       <PatchLayer paused={guidePaused} onShop={wallet ? () => setScreen('character') : null}/>

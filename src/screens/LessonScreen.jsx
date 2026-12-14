@@ -66,6 +66,8 @@ export function LessonScreen({ studentName, classCode, onSelect, onOpenSetup, on
   const short = useShortScreen();
   const hasPet = !!(window.CharKit && CharKit.petOf(character?.pet));          // pet stands on the home platform beside the character
   const platW = (short ? 110 : 140) + (hasPet ? (short ? 44 : 62) : 0);
+  const spot = window.CharKit?.usePetSpot ? CharKit.usePetSpot(hasPet ? 'home' : null) : null, cs = short ? 2 : 3;
+  const petS = cs * (window.CharKit?.PET_LOOK || 0.75) * (spot?.ps || 1);
   // 1v1 / BR: first choose host or join; join asks for the room code
   const [mpPick, setMpPick] = useState(null);           // null | {mode:'1v1'|'royale', step:'choose'|'join'}
   useEffect(() => {
@@ -126,12 +128,14 @@ export function LessonScreen({ studentName, classCode, onSelect, onOpenSetup, on
             display:'flex', flexDirection:'column', alignItems:hasPet?'flex-start':'center' }}>
           {window.CharKit && (
             <CharKit.CharCanvas config={character || CharKit.fromName(studentName || 'ผู้เล่น')} scale={short?2:3}
-              style={{ marginBottom:-12, marginLeft:hasPet?(short?3:-8):0, position:'relative' }}/>
+              style={{ marginBottom:-12, marginLeft:hasPet?(short?3:-8):0, position:'relative',
+                transform: spot ? `translate(${spot.cx*cs}px,${spot.cy*cs}px)` : undefined }}/>
           )}
           {/* pet: stands on the grass beside the character */}
           {window.CharKit && CharKit.petOf(character?.pet) && (
-            <CharKit.PetCanvas id={character.pet} scale={(short?2:3)*CharKit.PET_LOOK}
-              style={{ position:'absolute', right:short?-8:-12, bottom:short?10:9, zIndex:1 }}/>
+            <CharKit.PetCanvas id={character.pet} scale={petS}
+              style={{ position:'absolute', right:short?-8:-12, bottom:12 + 2*cs - 4*petS, zIndex:1,
+                transform: spot ? `translate(${spot.px*cs}px,${spot.py*cs}px)` : undefined }}/>
           )}
           {/* small grass platform (wider when a pet stands on it) */}
           <span style={{ width:platW, height:14, background:'#6BB05A', border:'3px solid '+INK, borderBottomWidth:0 }}/>

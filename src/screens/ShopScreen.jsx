@@ -62,6 +62,7 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
   const [ready, setReady] = useState(false);
   const gridRef = useRef(null), laneRef = useRef(null);
   const [laneScale, setLaneScale] = useState(4);
+  const spot = CharKit.usePetSpot('shop');           // character / pet offsets in the try-on lane (tuned with ?petedit=1)
   useEffect(() => { CharKit.load().then(() => setReady(true)).catch(() => setReady(true)); }, []);
 
   const un = unownedKeys(owned, draft);
@@ -173,9 +174,11 @@ export function ShopScreen({ initial, wallet, signedIn, onBuy, onSave, onBack })
         </div>
         <div ref={laneRef} className="shop-lane px-lane">
           {un.length > 0 && <div className="tag">👀 ลองใส่: {un.map(k => nameOf(k, draft[k])).join(', ')}</div>}
-          <CharKit.CharCanvas config={draft} anim={anim} scale={laneScale}/>
-          {CharKit.petOf(draft.pet) && <CharKit.PetCanvas id={draft.pet} pose={anim === 'run' ? 'run' : 'idle'} scale={laneScale * CharKit.PET_LOOK}
-            style={{ marginLeft: -laneScale * 14, marginBottom: laneScale * (2 - 4 * CharKit.PET_LOOK) }}/>}
+          <CharKit.CharCanvas config={draft} anim={anim} scale={laneScale}
+            style={{ transform: `translate(${spot.cx * laneScale}px,${spot.cy * laneScale}px)` }}/>
+          {CharKit.petOf(draft.pet) && <CharKit.PetCanvas id={draft.pet} pose={anim === 'run' ? 'run' : 'idle'} scale={laneScale * CharKit.PET_LOOK * spot.ps}
+            style={{ marginLeft: -laneScale * 14, marginBottom: laneScale * (2 - 4 * CharKit.PET_LOOK * spot.ps),
+              transform: `translate(${spot.px * laneScale}px,${spot.py * laneScale}px)` }}/>}
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
           <button className={'shop-pill' + (anim === 'idle' ? ' on' : '')} onClick={() => setAnim('idle')}>🧍 ยืน</button>
@@ -277,6 +280,7 @@ function CapColors({ value, free, onPick }) {
 }
 
 function ShopModal({ kind, trying, gems, draft, saved, busy, owned, onClose, onBuy }) {
+  const bsp = CharKit.usePetSpot(kind === 'bought' && CharKit.petOf(saved?.pet) ? 'bought' : null);
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); onClose(); } };
     window.addEventListener('keydown', onKey, true);
@@ -315,8 +319,9 @@ function ShopModal({ kind, trying, gems, draft, saved, busy, owned, onClose, onB
           </>}
           {kind === 'bought' && <>
             <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-              <CharKit.CharCanvas config={saved} anim="cheer" scale={3}/>
-              {CharKit.petOf(saved.pet) && <CharKit.PetCanvas id={saved.pet} pose="cheer" scale={3 * CharKit.PET_LOOK} style={{ marginLeft: -36, marginBottom: 6 - 12 * CharKit.PET_LOOK }}/>}
+              <CharKit.CharCanvas config={saved} anim="cheer" scale={3} style={bsp ? { transform: `translate(${bsp.cx * 3}px,${bsp.cy * 3}px)` } : undefined}/>
+              {bsp && <CharKit.PetCanvas id={saved.pet} pose="cheer" scale={3 * CharKit.PET_LOOK * bsp.ps}
+                style={{ marginLeft: -36, marginBottom: 6 - 12 * CharKit.PET_LOOK * bsp.ps, transform: `translate(${bsp.px * 3}px,${bsp.py * 3}px)` }}/>}
             </div>
             <div style={{ fontSize: 13, color: '#6A4A30' }}>ใส่ให้แล้ว และบันทึกตัวละครแล้ว</div>
             <PxButton onClick={onClose} autoFocus style={{ width: '100%', minHeight: 46, fontSize: 16 }}>เยี่ยม!</PxButton>

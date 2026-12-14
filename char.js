@@ -925,6 +925,46 @@
     ctx.restore();
     return true;
   }
+  // ── Pet spots: where the character and the pet stand on each screen ──
+  // Offsets in art pixels (× that screen's character scale), ps = pet size multiplier.
+  // cx/cy move the character (still screens only), px/py move the pet. Tuned with ?petedit=1 (src/ui/PetEditor.jsx).
+  const PET_SPOT_DEF = {
+    shop:   { cx: 0, cy: 0, px: 0, py: 0, ps: 1 },
+    bought: { cx: 0, cy: 0, px: 0, py: 0, ps: 1 },
+    home:   { cx: 0, cy: 0, px: 0, py: 0, ps: 1 },
+    result: { cx: 0, cy: 0, px: 0, py: 0, ps: 1 },
+    lane:   { px: 0, py: 0, ps: 1 },
+    boss:   { px: 0, py: 0, ps: 1 },
+  };
+  const PET_SPOT_NAMES = { shop: 'ร้านค้า (ช่องลองใส่)', bought: 'กล่อง "ได้ของใหม่แล้ว"', home: 'หน้าแรก', result: 'หน้าผล', lane: 'ลู่วิ่ง', boss: 'ฉากบอส' };
+  const PET_EDIT = typeof location !== 'undefined' && /[?&]petedit=1\b/.test(location.search);
+  const PET_SPOT_LS = 'petSpots_v1';
+  let spotOv = {};
+  if (PET_EDIT) { try { spotOv = JSON.parse(localStorage.getItem(PET_SPOT_LS) || '{}') || {}; } catch (e) { spotOv = {}; } }
+  function petSpot(k) { return Object.assign({ cx: 0, cy: 0, px: 0, py: 0, ps: 1 }, PET_SPOT_DEF[k], spotOv[k]); }
+  function setPetSpot(k, v) {
+    if (v) spotOv[k] = v; else delete spotOv[k];
+    try { localStorage.setItem(PET_SPOT_LS, JSON.stringify(spotOv)); } catch (e) {}
+    window.dispatchEvent(new Event('petspot'));
+  }
+  const spotsOn = new Map();               // spot → how many mounted components use it (the editor lists these)
+  function petSpotsOn() { return [...spotsOn.keys()]; }
+  function usePetSpot(k) {
+    const [, bump] = useState(0);
+    useEffect(() => {
+      if (!k) return;
+      spotsOn.set(k, (spotsOn.get(k) || 0) + 1); window.dispatchEvent(new Event('petspots'));
+      const on = () => bump(x => x + 1);
+      window.addEventListener('petspot', on);
+      return () => {
+        window.removeEventListener('petspot', on);
+        const n = (spotsOn.get(k) || 1) - 1; if (n > 0) spotsOn.set(k, n); else spotsOn.delete(k);
+        window.dispatchEvent(new Event('petspots'));
+      };
+    }, [k]);
+    return k ? petSpot(k) : null;
+  }
+
   // A pet on its own canvas (lesson map, shop, boss chase). fx = { kind, at: performance.now() } replays when `at` changes.
   // crop = part of the 48×48 cell to show (default: all of it + 10 px of sky so a hop is not cut off);
   // PET_THUMB = just the animal (shop cards).
@@ -1031,6 +1071,7 @@
   function RaceTrack(props) {
     const { mode = '1v1', runners = [], style } = props;
     const isDuel = mode !== 'royale';
+    usePetSpot(runners.some(r => r.pet) ? 'lane' : null);   // registers the spot for ?petedit=1 (values read per frame)
     const height = props.height || TRACK_H;    // shorter lane on short screens (App passes 84)
     const world = props.world || null;
     const layerRefs = useRef([]);            // world layers, moved straight from the frame loop
@@ -1161,7 +1202,8 @@
         if (r.pet && !r.out) {                // r.pet: runs along a step behind; optRef petFx = { kind, at } (a hop / a jolt)
           const fx = r.me && optRef.current.petFx, now = performance.now();
           ctx.save(); ctx.globalAlpha = alpha;
-          drawPet(ctx, r.pet, st.anim === 'run' ? 'run' : 'idle', now, Math.max(16, x - 30), fy, 1,
+          const sp = petSpot('lane');
+          drawPet(ctx, r.pet, st.anim === 'run' ? 'run' : 'idle', now, Math.max(16, x - 30) + sp.px, fy + sp.py, sp.ps,
             fx && fx.at ? { kind: fx.kind, age: now - fx.at } : null);
           ctx.restore();
         }
@@ -1328,6 +1370,7 @@
   const CONFETTI_COLORS = ['#F59E0B', '#EF4444', '#3B82F6', '#10B981', '#8B5CF6', '#EC4899', '#FDE047'];
   function ResultStage(props) {
     const { actors = [], style } = props;
+    usePetSpot(actors.some(a => a.pet) ? 'result' : null);
     const height = (props.compact ? 52 : 76) + FULL.h * STAGE_SCALE + 40;   // compact: less sky above (short screens)
     const wrapRef = useRef(null), cvRef = useRef(null);
     const optRef = useRef(props); optRef.current = props;
@@ -1400,7 +1443,8 @@
         let left0 = Math.round((width - span) / 2);
         list.forEach((a, i) => {
           const left = left0, w = bw(a), petRight = i === n - 1; left0 += w + STAGE_GAP;
-          const cx = left + (a.pet && !petRight ? PET_ROOM : 0) + BLOCK_W / 2;
+          const sp = a.pet ? petSpot('result') : null, S = STAGE_SCALE;
+          const cx = left + (a.pet && !petRight ? PET_ROOM : 0) + BLOCK_W / 2, ccx = cx + (sp ? sp.cx * S : 0), ccy = sp ? sp.cy * S : 0;
           const bh = BLOCK_H[Math.max(0, Math.min(2, a.level | 0))];
           const top = groundY - bh;
           // podium block
@@ -1423,12 +1467,12 @@
             let ms; while (st.acc >= (ms = stepMs(an, st.k))) { st.acc -= ms; st.k++; }
             ctx.fillStyle = 'rgba(15,23,42,.18)';
             ctx.beginPath(); ctx.ellipse(cx, top, 26, 4, 0, 0, Math.PI * 2); ctx.fill();
-            drawFrame(ctx, s, pose, st.k, cx - FULL.w * STAGE_SCALE / 2, top - FULL.h * STAGE_SCALE + 2, STAGE_SCALE, FULL);
+            drawFrame(ctx, s, pose, st.k, ccx - FULL.w * STAGE_SCALE / 2, top - FULL.h * STAGE_SCALE + 2 + ccy, STAGE_SCALE, FULL);
           }
           // a.pet: stands on the podium beside the character (outer side, on the block's extra room) —
           // cheers on a win, droops on 0 stars (a.petPose)
           if (a.pet) drawPet(ctx, a.pet, a.petPose || (a.pose === 'cheer' ? 'cheer' : a.pose === 'sad' ? 'sad' : 'idle'), now,
-            cx + (petRight ? 1 : -1) * (BLOCK_W / 2 + PET_ROOM / 2 - 14), top, STAGE_SCALE * PET_LOOK);
+            cx + (petRight ? 1 : -1) * (BLOCK_W / 2 + PET_ROOM / 2 - 14) + sp.px * S, top + sp.py * S, STAGE_SCALE * PET_LOOK * sp.ps);
           if (bh < 24 && a.label) {          // short block: name above the head
             ctx.font = font(800, 12); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
             ctx.fillStyle = a.me ? '#1D4ED8' : '#475569';
@@ -1614,7 +1658,7 @@
     OPTIONS, useOutfits, defaults, sanitize, randomize, loadLocal, saveLocal,
     load, buildSprite, drawFrame, CharCanvas, Avatar, CreatorScreen,
     fromName, fromPlayer, toWire, grayOf, RaceTrack, ResultStage,
-    PETS, PET_KINDS, PET_THUMB, PET_LOOK, petOf, petSheet, drawPet, PetCanvas,
+    PETS, PET_KINDS, PET_THUMB, PET_LOOK, PET_EDIT, PET_SPOT_DEF, PET_SPOT_NAMES, petSpot, setPetSpot, petSpotsOn, usePetSpot, petOf, petSheet, drawPet, PetCanvas,
     CROP: { FULL, HEAD }, free, genderOf,
   };
 })();

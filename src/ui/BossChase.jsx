@@ -290,6 +290,7 @@ export function BossChase(props) {
   // CHASE_H at every screen size; the text box above the keyboard gives up the room (lab 1366×657: 3 → 2 lines,
   // bigger screens keep theirs — mock .claude/mock/chase-layout.html). Boss art: ≤ ~110 px tall incl. flapping / flying.
   const { boss, world, cfg, big } = props, height = CHASE_H;
+  const petSp = window.CharKit?.usePetSpot ? CharKit.usePetSpot(CharKit.petOf(cfg?.pet) ? 'boss' : null) : null;
   const live = useRef(props); live.current = props;
   const wrapRef = useRef(null), sceneRef = useRef(null), actorsRef = useRef(null);
   const heroRef = useRef(null), bossRef = useRef(null), chestRef = useRef(null), fxRef = useRef(null), petRef = useRef(null);
@@ -933,7 +934,10 @@ export function BossChase(props) {
       const shake = st.trip || peckers || st.wiggle ? Math.sin(st.now * 50) * (2 + peckers) : 0;
       heroRef.current.style.transform = 'translate(' + (st.heroX - hw / 2 + shake).toFixed(1) + 'px,' + (ground - hh - st.heroY + st.dip).toFixed(1) + 'px)';
       // pet (cfg.pet): a step behind on the ground — it stays down while the hero jumps on the boss (canvas feet at y 56)
-      if (petRef.current) petRef.current.style.transform = 'translate(' + Math.max(-20, st.heroX - 54).toFixed(1) + 'px,' + (ground - 56).toFixed(1) + 'px)';
+      if (petRef.current) {
+        const sp = CharKit.petSpot('boss');      // ?petedit=1 offsets (px/py) and size (ps)
+        petRef.current.style.transform = 'translate(' + Math.max(-20, st.heroX - 30 - 24 * sp.ps + sp.px).toFixed(1) + 'px,' + (ground - 2 - 54 * sp.ps + sp.py).toFixed(1) + 'px)';
+      }
       heroRef.current.style.filter = st.trip > .5 || (peckers && Math.floor(st.now * 10) % 2) ? 'brightness(1.6) sepia(1) hue-rotate(-40deg) saturate(4)' : '';
       if (peckers && st.now - st.lastPeck > Math.max(.07, .22 / peckers)) {
         st.lastPeck = st.now; sfx('peck');
@@ -1066,7 +1070,7 @@ export function BossChase(props) {
         <div ref={bossRef} className="bc-spr" style={{ zIndex: 5 }}/>
         <div ref={chestRef} className="bc-spr" style={{ zIndex: 6 }}/>
         {window.CharKit && CharKit.petOf(cfg?.pet) && <div ref={petRef} className="bc-spr" style={{ zIndex: 6 }}>
-          <CharKit.PetCanvas id={cfg.pet} pose={heroAnim === 'run' ? 'run' : heroAnim === 'cheer' ? 'cheer' : 'idle'} scale={1}/></div>}
+          <CharKit.PetCanvas id={cfg.pet} pose={heroAnim === 'run' ? 'run' : heroAnim === 'cheer' ? 'cheer' : 'idle'} scale={petSp?.ps || 1}/></div>}
         <div ref={heroRef} className="bc-spr" style={{ zIndex: 7 }}>
           {window.CharKit && <CharKit.CharCanvas config={cfg} anim={heroAnim} scale={1} speed={heroAnim === 'run' ? 1.4 : 1}/>}
         </div>

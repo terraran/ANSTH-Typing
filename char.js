@@ -932,7 +932,7 @@
     shop:   { cx: 0, cy: 0, px: 0, py: 0, ps: 1 },
     bought: { cx: 0, cy: 0, px: 0, py: 0, ps: 1 },
     home:   { cx: 0, cy: 0, px: 0, py: 0, ps: 1 },
-    result: { cx: 0, cy: 0, px: 0, py: 0, ps: 1 },
+    result: { cx: 18, cy: 2, px: -30, py: 0, ps: 1 },   // tuned 14 Dec: pet left of the character on the podium
     lane:   { px: 0, py: 0, ps: 1 },
     boss:   { px: 0, py: 0, ps: 1 },
   };

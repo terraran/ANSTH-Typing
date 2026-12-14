@@ -64,6 +64,8 @@ export function LessonScreen({ studentName, classCode, onSelect, onOpenSetup, on
   const [openLesson, setOpenLesson] = useState(null);
   const [view,       setView]       = useState('map');   // map | homework
   const short = useShortScreen();
+  const hasPet = !!(window.CharKit && CharKit.petOf(character?.pet));          // pet stands on the home platform beside the character
+  const platW = (short ? 110 : 140) + (hasPet ? (short ? 44 : 62) : 0);
   // 1v1 / BR: first choose host or join; join asks for the room code
   const [mpPick, setMpPick] = useState(null);           // null | {mode:'1v1'|'royale', step:'choose'|'join'}
   useEffect(() => {
@@ -121,19 +123,19 @@ export function LessonScreen({ studentName, classCode, onSelect, onOpenSetup, on
       <div style={{ display:'flex', alignItems:'flex-end', gap:14, flex:'none' }}>
         <button data-tour="char" onClick={()=>onOpenCharacter&&onOpenCharacter()} title="แต่งตัวละคร" aria-label="แต่งตัวละคร"
           style={{ position:'relative', background:'none', border:0, padding:0, cursor:'pointer', flexShrink:0,
-            display:'flex', flexDirection:'column', alignItems:'center' }}>
+            display:'flex', flexDirection:'column', alignItems:hasPet?'flex-start':'center' }}>
           {window.CharKit && (
             <CharKit.CharCanvas config={character || CharKit.fromName(studentName || 'ผู้เล่น')} scale={short?2:3}
-              style={{ marginBottom:-12, position:'relative' }}/>
+              style={{ marginBottom:-12, marginLeft:hasPet?(short?3:-8):0, position:'relative' }}/>
           )}
           {/* pet: stands on the grass beside the character */}
           {window.CharKit && CharKit.petOf(character?.pet) && (
-            <CharKit.PetCanvas id={character.pet} scale={short?1.1:1.4}
-              style={{ position:'absolute', right:short?-14:-18, bottom:short?14:13, zIndex:1 }}/>
+            <CharKit.PetCanvas id={character.pet} scale={(short?2:3)*CharKit.PET_LOOK}
+              style={{ position:'absolute', right:short?-8:-12, bottom:short?10:9, zIndex:1 }}/>
           )}
-          {/* small grass platform */}
-          <span style={{ width:short?110:140, height:14, background:'#6BB05A', border:'3px solid '+INK, borderBottomWidth:0 }}/>
-          <span style={{ width:short?110:140, height:10, background:'#8A5A32', border:'3px solid '+INK, borderTopWidth:0 }}/>
+          {/* small grass platform (wider when a pet stands on it) */}
+          <span style={{ width:platW, height:14, background:'#6BB05A', border:'3px solid '+INK, borderBottomWidth:0 }}/>
+          <span style={{ width:platW, height:10, background:'#8A5A32', border:'3px solid '+INK, borderTopWidth:0 }}/>
           {!character && <span style={{ position:'absolute', top:-6, right:-18, fontSize:12, fontWeight:700, background:'#FFC23D',
             border:'2px solid '+INK, padding:'0 6px', color:INK }}>สร้างตัวละคร</span>}
         </button>

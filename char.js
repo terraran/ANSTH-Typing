@@ -889,6 +889,7 @@
   //   collection book's "not yet"); t = ms clock (a frame steps every 90 ms running, 160 ms standing);
   //   fx = { kind: 'happy' | 'oops', age (ms since) } — a quick hop for a good streak, a jolt for a mistake (code, no art).
   const PET_SIZE = 48, PET_FOOT = 44, PET_RUN = 8, PET_IDLE = 7;
+  const PET_LOOK = 0.75;   // a pet standing beside a still character (shop, home, results) = 3/4 of the character's scale; on the lanes 1:1
   let _petImg = null, _petTried = false;
   function petSheet() {
     if (!_petTried) { _petTried = true; loadImg('assets/pet/pets.png?v=' + VER).then(i => { _petImg = i; }).catch(() => { _petTried = false; }); }
@@ -1323,7 +1324,7 @@
   //            me, note, color }]
   // confetti: true → pixel confetti burst (restarts when it turns true again)
   // Falls back to 'idle' when char.json has no cheer/sad rows.
-  const STAGE_SCALE = 2, BLOCK_W = 104, BLOCK_H = [14, 26, 40], STAGE_GAP = 22;
+  const STAGE_SCALE = 2, PET_ROOM = 44, BLOCK_W = 104, BLOCK_H = [14, 26, 40], STAGE_GAP = 22;
   const CONFETTI_COLORS = ['#F59E0B', '#EF4444', '#3B82F6', '#10B981', '#8B5CF6', '#EC4899', '#FDE047'];
   function ResultStage(props) {
     const { actors = [], style } = props;
@@ -1393,15 +1394,19 @@
             ctx.restore();
           }
         }
-        const n = list.length, span = n * BLOCK_W + (n - 1) * STAGE_GAP;
+        // a.pet: the block grows by PET_ROOM on its outer side (right of the last, else left) and the pet stands on it
+        const n = list.length, bw = a => BLOCK_W + (a.pet ? PET_ROOM : 0);
+        const span = list.reduce((t, a) => t + bw(a), 0) + (n - 1) * STAGE_GAP;
+        let left0 = Math.round((width - span) / 2);
         list.forEach((a, i) => {
-          const cx = Math.round((width - span) / 2 + i * (BLOCK_W + STAGE_GAP) + BLOCK_W / 2);
+          const left = left0, w = bw(a), petRight = i === n - 1; left0 += w + STAGE_GAP;
+          const cx = left + (a.pet && !petRight ? PET_ROOM : 0) + BLOCK_W / 2;
           const bh = BLOCK_H[Math.max(0, Math.min(2, a.level | 0))];
           const top = groundY - bh;
           // podium block
           ctx.fillStyle = a.color || (a.level >= 2 ? '#F59E0B' : '#94A3B8');
-          ctx.fillRect(cx - BLOCK_W / 2, top, BLOCK_W, bh);
-          ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(cx - BLOCK_W / 2, top, BLOCK_W, 3);
+          ctx.fillRect(left, top, w, bh);
+          ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(left, top, w, 3);
           if (bh >= 24) {
             ctx.font = font(800, 12); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillStyle = '#FFFFFF'; ctx.fillText(a.label || '', cx, top + bh / 2 + 1, BLOCK_W - 8);
@@ -1420,10 +1425,10 @@
             ctx.beginPath(); ctx.ellipse(cx, top, 26, 4, 0, 0, Math.PI * 2); ctx.fill();
             drawFrame(ctx, s, pose, st.k, cx - FULL.w * STAGE_SCALE / 2, top - FULL.h * STAGE_SCALE + 2, STAGE_SCALE, FULL);
           }
-          // a.pet: stands on the ground beside the podium (outer side: right of the last, else left) —
+          // a.pet: stands on the podium beside the character (outer side, on the block's extra room) —
           // cheers on a win, droops on 0 stars (a.petPose)
           if (a.pet) drawPet(ctx, a.pet, a.petPose || (a.pose === 'cheer' ? 'cheer' : a.pose === 'sad' ? 'sad' : 'idle'), now,
-            cx + (i === n - 1 ? 1 : -1) * (BLOCK_W / 2 + 26), groundY, 1.5);
+            cx + (petRight ? 1 : -1) * (BLOCK_W / 2 + PET_ROOM / 2 - 14), top, STAGE_SCALE * PET_LOOK);
           if (bh < 24 && a.label) {          // short block: name above the head
             ctx.font = font(800, 12); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
             ctx.fillStyle = a.me ? '#1D4ED8' : '#475569';
@@ -1609,7 +1614,7 @@
     OPTIONS, useOutfits, defaults, sanitize, randomize, loadLocal, saveLocal,
     load, buildSprite, drawFrame, CharCanvas, Avatar, CreatorScreen,
     fromName, fromPlayer, toWire, grayOf, RaceTrack, ResultStage,
-    PETS, PET_KINDS, PET_THUMB, petOf, petSheet, drawPet, PetCanvas,
+    PETS, PET_KINDS, PET_THUMB, PET_LOOK, petOf, petSheet, drawPet, PetCanvas,
     CROP: { FULL, HEAD }, free, genderOf,
   };
 })();

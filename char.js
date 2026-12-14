@@ -1453,7 +1453,7 @@
           ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(left, top, w, 3);
           if (bh >= 24) {
             ctx.font = font(800, 12); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillStyle = '#FFFFFF'; ctx.fillText(a.label || '', cx, top + bh / 2 + 1, BLOCK_W - 8);
+            ctx.fillStyle = '#FFFFFF'; ctx.fillText(a.label || '', left + w / 2, top + bh / 2 + 1, w - 8);
           }
           // character
           const s = spritesRef.current.get(a.id);
@@ -1476,14 +1476,14 @@
           if (bh < 24 && a.label) {          // short block: name above the head
             ctx.font = font(800, 12); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
             ctx.fillStyle = a.me ? '#1D4ED8' : '#475569';
-            ctx.fillText(a.label, cx, top - FULL.h * STAGE_SCALE - 2, BLOCK_W + 10);
+            ctx.fillText(a.label, ccx, top - FULL.h * STAGE_SCALE - 2, BLOCK_W + 10);
           }
           if (a.note) {
             ctx.font = font(800, 13); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
             const w = Math.min(BLOCK_W + 30, ctx.measureText(a.note).width + 16);
             const y = top - FULL.h * STAGE_SCALE - (bh < 24 ? 22 : 6);
-            ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillRect(cx - w / 2, y - 15, w, 20);
-            ctx.fillStyle = a.noteColor || '#B45309'; ctx.fillText(a.note, cx, y);
+            ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillRect(ccx - w / 2, y - 15, w, 20);
+            ctx.fillStyle = a.noteColor || '#B45309'; ctx.fillText(a.note, ccx, y);
           }
         });
       }
